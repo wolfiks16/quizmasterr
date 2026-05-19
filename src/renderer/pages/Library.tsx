@@ -1,23 +1,74 @@
 import { FolderInput, Plus, Settings } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { QuizSummary } from '../../shared/types'
+import { createEmptyQuiz } from '../../shared/quiz'
+import ConfirmDialog from '../components/ConfirmDialog'
+import QuizCard from '../components/QuizCard'
 import { useUiStore } from '../store/uiStore'
 
 export default function Library(): JSX.Element {
-  const setPage = useUiStore((s) => s.setPage)
+  const { openEditor, openHost, setPage } = useUiStore()
   const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<QuizSummary | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
+  const refresh = useCallback(async () => {
     if (!window.api?.quiz) {
       setError('Preload не загрузился: window.api недоступен')
       return
     }
-    window.api.quiz
-      .list()
-      .then(setQuizzes)
-      .catch((err: Error) => setError(`${err.name}: ${err.message}`))
+    try {
+      const list = await window.api.quiz.list()
+      setQuizzes(list)
+      setError(null)
+    } catch (err) {
+      setError(`${(err as Error).name}: ${(err as Error).message}`)
+    }
   }, [])
+
+  useEffect(() => {
+    refresh()
+  }, [refresh])
+
+  const handleCreate = async (): Promise<void> => {
+    setBusy(true)
+    try {
+      const quiz = createEmptyQuiz()
+      await window.api.quiz.save(quiz)
+      openEditor(quiz.id)
+    } catch (err) {
+      setError(`Не удалось создать квиз: ${(err as Error).message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleDuplicate = async (id: string): Promise<void> => {
+    setBusy(true)
+    try {
+      await window.api.quiz.duplicate(id)
+      await refresh()
+    } catch (err) {
+      setError(`Не удалось дублировать: ${(err as Error).message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const confirmDelete = async (): Promise<void> => {
+    if (!pendingDelete) return
+    setBusy(true)
+    try {
+      await window.api.quiz.delete(pendingDelete.id)
+      setPendingDelete(null)
+      await refresh()
+    } catch (err) {
+      setError(`Не удалось удалить: ${(err as Error).message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -31,12 +82,14 @@ export default function Library(): JSX.Element {
         <div className="flex items-center gap-3">
           <button
             disabled
-            className="flex items-center gap-2 rounded-lg border border-neutral-700 bg-neutral-800/60 px-4 py-2 text-sm text-neutral-300 transition hover:enabled:bg-neutral-800 disabled:opacity-50"
+            title="Импорт квизов появится на Этапе 8"
+            className="flex cursor-not-allowed items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/40 px-4 py-2 text-sm text-neutral-500 transition"
           >
             <FolderInput size={16} /> Импортировать
           </button>
           <button
-            disabled
+            onClick={handleCreate}
+            disabled={busy}
             className="flex items-center gap-2 rounded-lg bg-sand-400 px-4 py-2 text-sm font-medium text-neutral-900 transition hover:enabled:bg-sand-300 disabled:opacity-50"
           >
             <Plus size={16} /> Создать квиз
@@ -54,7 +107,7 @@ export default function Library(): JSX.Element {
       <main className="flex flex-1 flex-col p-8">
         {error && (
           <div className="mb-6 rounded-lg border border-red-700/40 bg-red-900/30 px-4 py-3 text-sm text-red-200">
-            Ошибка загрузки списка: {error}
+            {error}
           </div>
         )}
 
@@ -64,53 +117,65 @@ export default function Library(): JSX.Element {
 
         {quizzes !== null && quizzes.length === 0 && (
           <div className="flex flex-1 items-center justify-center">
-            <div className="text-center">
-              <div className="mx-auto mb-6 grid h-24 w-24 place-items-center rounded-2xl border border-dashed border-neutral-700">
-                <Plus size={40} className="text-neutral-500" />
+            <button
+              onClick={handleCreate}
+              disabled={busy}
+              className="group flex flex-col items-center gap-4 text-center transition disabled:opacity-50"
+            >
+              <div className="grid h-24 w-24 place-items-center rounded-2xl border border-dashed border-neutral-700 transition group-hover:enabled:border-sand-400 group-hover:enabled:bg-sand-400/5">
+                <Plus size={40} className="text-neutral-500 transition group-hover:enabled:text-sand-400" />
               </div>
-              <h2 className="font-display text-3xl tracking-wide">Создайте свой первый квиз</h2>
-              <p className="mt-2 max-w-md text-neutral-400">
-                Сетка квизов появится здесь, как только вы создадите хотя бы один.
-              </p>
-            </div>
+              <div>
+                <div className="font-display text-3xl tracking-wide">Создайте свой первый квиз</div>
+                <div className="mt-1 text-sm text-neutral-400">
+                  Раунды, вопросы и команды — всё в одном файле.
+                </div>
+              </div>
+            </button>
           </div>
         )}
 
         {quizzes !== null && quizzes.length > 0 && (
-          <div>
+          <>
             <div className="mb-4 text-sm text-neutral-400">
-              Найдено квизов: {quizzes.length}
+              Квизов в библиотеке: {quizzes.length}
             </div>
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {quizzes.map((q) => (
-                <li
-                  key={q.id}
-                  className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-5"
-                >
-                  <div
-                    className="mb-3 h-1 w-12 rounded-full"
-                    style={{ background: q.themeAccent }}
+                <li key={q.id}>
+                  <QuizCard
+                    quiz={q}
+                    onRun={() => openHost(q.id)}
+                    onEdit={() => openEditor(q.id)}
+                    onDuplicate={() => handleDuplicate(q.id)}
+                    onDelete={() => setPendingDelete(q)}
                   />
-                  <div className="font-display text-xl">{q.title}</div>
-                  {q.description && (
-                    <p className="mt-1 text-sm text-neutral-400">{q.description}</p>
-                  )}
-                  <div className="mt-3 text-xs text-neutral-500">
-                    {q.roundCount} раундов · {q.questionCount} вопросов
-                  </div>
-                  <div className="mt-1 text-xs text-neutral-600">
-                    Обновлён {new Date(q.updatedAt).toLocaleString('ru-RU')}
-                  </div>
                 </li>
               ))}
             </ul>
-          </div>
+          </>
         )}
       </main>
 
       <footer className="border-t border-neutral-800 px-8 py-3 text-xs text-neutral-500">
         QuizMaster · офлайн-режим · v0.1.0
       </footer>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Удалить квиз?"
+        message={
+          <span>
+            Квиз «<span className="font-medium text-neutral-100">{pendingDelete?.title}</span>»
+            будет безвозвратно удалён вместе со всеми медиафайлами. Действие нельзя отменить.
+          </span>
+        }
+        confirmLabel="Удалить"
+        cancelLabel="Оставить"
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   )
 }
