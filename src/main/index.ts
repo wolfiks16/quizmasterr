@@ -1,10 +1,40 @@
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, session, shell } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registerIpcHandlers } from './ipc'
 import { ensureDataDirs } from './storage'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
+
+const isDev = !!process.env['ELECTRON_RENDERER_URL']
+
+function installCsp(): void {
+  const devCsp =
+    "default-src 'self' http://localhost:5173 ws://localhost:5173; " +
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:5173; " +
+    "style-src 'self' 'unsafe-inline' http://localhost:5173; " +
+    "img-src 'self' data: file: blob: http://localhost:5173; " +
+    "media-src 'self' file: blob:; " +
+    "font-src 'self' data: http://localhost:5173; " +
+    "connect-src 'self' http://localhost:5173 ws://localhost:5173;"
+
+  const prodCsp =
+    "default-src 'self'; " +
+    "script-src 'self'; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: file: blob:; " +
+    "media-src 'self' file: blob:; " +
+    "font-src 'self' data:;"
+
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [isDev ? devCsp : prodCsp]
+      }
+    })
+  })
+}
 
 let mainWindow: BrowserWindow | null = null
 
@@ -18,7 +48,7 @@ function createMainWindow(): void {
     autoHideMenuBar: true,
     backgroundColor: '#0f0f12',
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
+      preload: join(__dirname, '../preload/index.mjs'),
       sandbox: false,
       contextIsolation: true,
       nodeIntegration: false
@@ -36,6 +66,7 @@ function createMainWindow(): void {
 
   if (process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    mainWindow.webContents.openDevTools({ mode: 'right' })
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
@@ -48,6 +79,7 @@ function createMainWindow(): void {
 app.whenReady().then(async () => {
   await ensureDataDirs()
   registerIpcHandlers()
+  installCsp()
   createMainWindow()
 
   app.on('activate', () => {

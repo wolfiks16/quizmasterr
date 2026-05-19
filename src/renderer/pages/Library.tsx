@@ -9,10 +9,14 @@ export default function Library(): JSX.Element {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!window.api?.quiz) {
+      setError('Preload не загрузился: window.api недоступен')
+      return
+    }
     window.api.quiz
       .list()
       .then(setQuizzes)
-      .catch((err: Error) => setError(err.message))
+      .catch((err: Error) => setError(`${err.name}: ${err.message}`))
   }, [])
 
   return (
