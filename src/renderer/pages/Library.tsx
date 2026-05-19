@@ -1,8 +1,19 @@
 import { FolderInput, Plus, Settings } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { QuizSummary } from '../../shared/types'
 import { useUiStore } from '../store/uiStore'
 
 export default function Library(): JSX.Element {
   const setPage = useUiStore((s) => s.setPage)
+  const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    window.api.quiz
+      .list()
+      .then(setQuizzes)
+      .catch((err: Error) => setError(err.message))
+  }, [])
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -36,16 +47,61 @@ export default function Library(): JSX.Element {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center p-8">
-        <div className="text-center">
-          <div className="mx-auto mb-6 grid h-24 w-24 place-items-center rounded-2xl border border-dashed border-neutral-700">
-            <Plus size={40} className="text-neutral-500" />
+      <main className="flex flex-1 flex-col p-8">
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-700/40 bg-red-900/30 px-4 py-3 text-sm text-red-200">
+            Ошибка загрузки списка: {error}
           </div>
-          <h2 className="font-display text-3xl tracking-wide">Создайте свой первый квиз</h2>
-          <p className="mt-2 max-w-md text-neutral-400">
-            Этап 0 завершён — каркас приложения готов. Функциональность появится на следующих этапах.
-          </p>
-        </div>
+        )}
+
+        {quizzes === null && !error && (
+          <div className="text-neutral-500">Загрузка…</div>
+        )}
+
+        {quizzes !== null && quizzes.length === 0 && (
+          <div className="flex flex-1 items-center justify-center">
+            <div className="text-center">
+              <div className="mx-auto mb-6 grid h-24 w-24 place-items-center rounded-2xl border border-dashed border-neutral-700">
+                <Plus size={40} className="text-neutral-500" />
+              </div>
+              <h2 className="font-display text-3xl tracking-wide">Создайте свой первый квиз</h2>
+              <p className="mt-2 max-w-md text-neutral-400">
+                Сетка квизов появится здесь, как только вы создадите хотя бы один.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {quizzes !== null && quizzes.length > 0 && (
+          <div>
+            <div className="mb-4 text-sm text-neutral-400">
+              Найдено квизов: {quizzes.length}
+            </div>
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {quizzes.map((q) => (
+                <li
+                  key={q.id}
+                  className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-5"
+                >
+                  <div
+                    className="mb-3 h-1 w-12 rounded-full"
+                    style={{ background: q.themeAccent }}
+                  />
+                  <div className="font-display text-xl">{q.title}</div>
+                  {q.description && (
+                    <p className="mt-1 text-sm text-neutral-400">{q.description}</p>
+                  )}
+                  <div className="mt-3 text-xs text-neutral-500">
+                    {q.roundCount} раундов · {q.questionCount} вопросов
+                  </div>
+                  <div className="mt-1 text-xs text-neutral-600">
+                    Обновлён {new Date(q.updatedAt).toLocaleString('ru-RU')}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </main>
 
       <footer className="border-t border-neutral-800 px-8 py-3 text-xs text-neutral-500">

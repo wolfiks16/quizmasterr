@@ -1,6 +1,8 @@
 import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { registerIpcHandlers } from './ipc'
+import { ensureDataDirs } from './storage'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
@@ -43,7 +45,9 @@ function createMainWindow(): void {
   })
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await ensureDataDirs()
+  registerIpcHandlers()
   createMainWindow()
 
   app.on('activate', () => {

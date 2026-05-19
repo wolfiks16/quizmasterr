@@ -1,8 +1,8 @@
-import type { Api } from './index'
+import type { QuizMasterApi } from '../shared/types'
 
 declare global {
   interface Window {
-    api: Api
+    api: QuizMasterApi
   }
 }
 
