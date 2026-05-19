@@ -1,60 +1,160 @@
-import { ArrowLeft } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import type { Quiz } from '../../shared/types'
+import { AlertCircle, ArrowLeft, Check, Loader2, Play } from 'lucide-react'
+import { useEffect } from 'react'
+import RoundEditor from '../components/editor/RoundEditor'
+import QuestionEditor from '../components/editor/QuestionEditor'
+import RoundList from '../components/editor/RoundList'
+import SlidesPreviewList from '../components/editor/SlidesPreviewList'
+import { useAutosave } from '../hooks/useAutosave'
+import { useEditorStore, type SaveStatus } from '../store/editorStore'
 import { useUiStore } from '../store/uiStore'
 
 export default function Editor(): JSX.Element {
-  const { activeQuizId, backToLibrary } = useUiStore()
-  const [quiz, setQuiz] = useState<Quiz | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { activeQuizId, backToLibrary, openHost } = useUiStore()
+  const {
+    quiz,
+    loading,
+    loadError,
+    saveStatus,
+    saveError,
+    selectedRoundId,
+    selectedQuestionId,
+    load,
+    reset,
+    setTitle
+  } = useEditorStore()
+
+  useAutosave()
 
   useEffect(() => {
-    if (!activeQuizId) return
-    window.api.quiz
-      .load(activeQuizId)
-      .then((loaded) => {
-        if (loaded === null) setError('Квиз не найден на диске')
-        else setQuiz(loaded)
-      })
-      .catch((err: Error) => setError(err.message))
+    if (activeQuizId) load(activeQuizId)
+    return () => reset()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeQuizId])
 
+  if (loading || !quiz) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-4">
+        {loadError ? (
+          <>
+            <div className="text-red-300">{loadError}</div>
+            <button
+              onClick={backToLibrary}
+              className="rounded-lg bg-sand-400 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-sand-300"
+            >
+              ← В библиотеку
+            </button>
+          </>
+        ) : (
+          <div className="text-neutral-500">Загрузка…</div>
+        )}
+      </div>
+    )
+  }
+
+  const selectedRound = quiz.rounds.find((r) => r.id === selectedRoundId) ?? null
+  const selectedQuestion =
+    selectedRound && selectedQuestionId
+      ? selectedRound.questions.find((q) => q.id === selectedQuestionId) ?? null
+      : null
+  const selectedQuestionIndex = selectedQuestion
+    ? selectedRound!.questions.findIndex((q) => q.id === selectedQuestion.id)
+    : -1
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between border-b border-neutral-800 bg-neutral-900/60 px-8 py-4">
-        <button
-          onClick={backToLibrary}
-          className="flex items-center gap-2 rounded-lg border border-neutral-700 px-3 py-2 text-sm text-neutral-200 transition hover:bg-neutral-800"
-        >
-          <ArrowLeft size={16} /> В библиотеку
-        </button>
-        <div className="font-display text-2xl tracking-wide">
-          {quiz?.title ?? 'Редактор'}
+    <div className="flex h-screen flex-col">
+      <header className="flex shrink-0 items-center justify-between gap-4 border-b border-neutral-800 bg-neutral-900/60 px-6 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            onClick={backToLibrary}
+            className="flex items-center gap-2 rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 transition hover:bg-neutral-800"
+          >
+            <ArrowLeft size={14} /> Библиотека
+          </button>
+          <input
+            value={quiz.title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="min-w-[200px] flex-1 truncate rounded-lg border border-transparent bg-transparent px-3 py-1.5 font-display text-2xl tracking-wide text-neutral-100 outline-none transition focus:border-neutral-700 focus:bg-neutral-900"
+          />
         </div>
-        <div className="w-32" />
+        <div className="flex items-center gap-3">
+          <SaveStatusBadge status={saveStatus} error={saveError} />
+          <button
+            onClick={() => openHost(quiz.id)}
+            className="flex items-center gap-2 rounded-lg bg-sand-400 px-4 py-1.5 text-sm font-medium text-neutral-900 transition hover:bg-sand-300"
+          >
+            <Play size={14} /> Запустить
+          </button>
+        </div>
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        {error && <div className="text-red-300">{error}</div>}
-        {!error && !quiz && <div className="text-neutral-500">Загрузка…</div>}
-        {quiz && (
-          <>
-            <h2 className="font-display text-3xl tracking-wide">Редактор готовится</h2>
-            <p className="max-w-md text-neutral-400">
-              Полноценный редактор раундов и вопросов появится на Этапе 3. Сейчас просто
-              проверяем, что выбранный квиз загружается с диска.
-            </p>
-            <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-900/50 px-6 py-4 text-left">
-              <div className="text-xs uppercase tracking-widest text-neutral-500">ID</div>
-              <div className="font-mono text-sm text-neutral-300">{quiz.id}</div>
-              <div className="mt-3 text-xs uppercase tracking-widest text-neutral-500">
-                Раунды
+      <div className="flex min-h-0 flex-1">
+        <aside className="w-[260px] shrink-0 overflow-y-auto border-r border-neutral-800 bg-neutral-950/50 p-4">
+          <RoundList rounds={quiz.rounds} />
+        </aside>
+
+        <main className="min-w-0 flex-1 overflow-y-auto p-8">
+          {selectedQuestion && selectedRound && (
+            <QuestionEditor
+              round={selectedRound}
+              question={selectedQuestion}
+              index={selectedQuestionIndex}
+            />
+          )}
+          {!selectedQuestion && selectedRound && <RoundEditor round={selectedRound} />}
+          {!selectedQuestion && !selectedRound && (
+            <div className="flex h-full items-center justify-center text-center">
+              <div className="max-w-md text-neutral-500">
+                <div className="font-display text-2xl text-neutral-400">
+                  Выберите раунд или вопрос слева
+                </div>
+                <div className="mt-2 text-sm">
+                  Здесь появится форма редактирования.
+                </div>
               </div>
-              <div className="text-sm text-neutral-300">{quiz.rounds.length}</div>
             </div>
-          </>
-        )}
-      </main>
+          )}
+        </main>
+
+        <aside className="w-[320px] shrink-0 overflow-y-auto border-l border-neutral-800 bg-neutral-950/50 p-4">
+          <SlidesPreviewList quiz={quiz} />
+        </aside>
+      </div>
     </div>
   )
+}
+
+function SaveStatusBadge({
+  status,
+  error
+}: {
+  status: SaveStatus
+  error: string | null
+}): JSX.Element {
+  switch (status) {
+    case 'idle':
+      return <span className="text-xs text-neutral-500">Готово</span>
+    case 'dirty':
+      return <span className="text-xs text-neutral-400">Несохранённые изменения…</span>
+    case 'saving':
+      return (
+        <span className="flex items-center gap-1.5 text-xs text-neutral-400">
+          <Loader2 size={12} className="animate-spin" /> Сохраняем…
+        </span>
+      )
+    case 'saved':
+      return (
+        <span className="flex items-center gap-1.5 text-xs text-emerald-400">
+          <Check size={12} /> Сохранено
+        </span>
+      )
+    case 'error':
+      return (
+        <span
+          className="flex items-center gap-1.5 text-xs text-red-300"
+          title={error ?? 'Ошибка сохранения'}
+        >
+          <AlertCircle size={12} /> Не удалось сохранить
+        </span>
+      )
+  }
 }
