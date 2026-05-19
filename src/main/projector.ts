@@ -2,7 +2,7 @@ import { BrowserWindow, screen, webContents } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ProjectorPayload } from '../shared/slides'
-import { Channels } from '../shared/types'
+import { Channels, type MediaAction } from '../shared/types'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
@@ -75,6 +75,11 @@ export function sendToProjector(payload: ProjectorPayload): void {
   lastPayload = payload
   if (!isProjectorOpen()) return
   projectorWindow?.webContents.send(Channels.ProjectorUpdateEvent, payload)
+}
+
+export function sendMediaCommand(action: MediaAction): void {
+  if (!isProjectorOpen()) return
+  projectorWindow?.webContents.send(Channels.ProjectorMediaEvent, action)
 }
 
 function pickTargetDisplay(): Electron.Display {

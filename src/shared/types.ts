@@ -111,11 +111,19 @@ export const Channels = {
   ProjectorSend: 'projector:send',
   ProjectorGetCurrent: 'projector:get-current',
   ProjectorNotifyReady: 'projector:notify-ready',
+  ProjectorMediaControl: 'projector:media-control',
   /** Main → renderer broadcast: projector window opened/closed. */
   ProjectorStatusEvent: 'projector:status',
   /** Main → projector renderer broadcast: new slide payload. */
-  ProjectorUpdateEvent: 'projector:update'
+  ProjectorUpdateEvent: 'projector:update',
+  /** Main → projector renderer broadcast: play/pause/stop media on current slide. */
+  ProjectorMediaEvent: 'projector:media',
+  SessionSave: 'session:save',
+  SessionLoad: 'session:load',
+  SessionDelete: 'session:delete'
 } as const
+
+export type MediaAction = 'play' | 'pause' | 'stop'
 
 export type MediaKind = 'image' | 'audio' | 'video'
 
@@ -129,6 +137,8 @@ export type Unsubscribe = () => void
 // Type-only forward import — does not create a runtime cycle since it's erased.
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import type { ProjectorPayload } from './slides'
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports
+import type { Session } from './session'
 
 /** Shape of the API exposed by preload to the renderer. */
 export interface QuizMasterApi {
@@ -156,9 +166,18 @@ export interface QuizMasterApi {
     getCurrent: () => Promise<ProjectorPayload | null>
     /** Projector renderer tells main "I'm mounted, send me the current slide". */
     notifyReady: () => Promise<void>
+    /** Remote-control the audio/video element on the projector slide. */
+    mediaControl: (action: MediaAction) => Promise<void>
     /** Host renderer: subscribe to projector open/close state. */
     onStatusChange: (cb: (isOpen: boolean) => void) => Unsubscribe
     /** Projector renderer: subscribe to new slide payloads. */
     onUpdate: (cb: (payload: ProjectorPayload | null) => void) => Unsubscribe
+    /** Projector renderer: subscribe to media-control commands. */
+    onMediaCommand: (cb: (action: MediaAction) => void) => Unsubscribe
+  }
+  session: {
+    save: (session: Session) => Promise<void>
+    load: (quizId: string) => Promise<Session | null>
+    delete: (quizId: string) => Promise<void>
   }
 }

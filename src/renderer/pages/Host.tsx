@@ -1,51 +1,220 @@
-import { ArrowLeft } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Check, Loader2, Monitor, MonitorOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { Quiz } from '../../shared/types'
+import type { Session } from '../../shared/session'
+import SlidePlanColumn from '../components/host/SlidePlanColumn'
+import SlideStage from '../components/host/SlideStage'
+import TeamsPanel from '../components/host/TeamsPanel'
+import ConfirmDialog from '../components/ConfirmDialog'
+import { useHostHotkeys } from '../hooks/useHostHotkeys'
+import { useHostTimerTick } from '../hooks/useHostTimerTick'
+import { useProjectorAutoPush } from '../hooks/useProjectorAutoPush'
+import { useSessionAutosave } from '../hooks/useSessionAutosave'
+import { useHostStore, type SaveStatus } from '../store/hostStore'
+import { useProjectorStore } from '../store/projectorStore'
 import { useUiStore } from '../store/uiStore'
 
 export default function Host(): JSX.Element {
   const { activeQuizId, backToLibrary } = useUiStore()
-  const [quiz, setQuiz] = useState<Quiz | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const {
+    quiz,
+    slides,
+    currentIndex,
+    saveStatus,
+    load,
+    reset,
+    goto,
+    next,
+    prev
+  } = useHostStore()
+  const projectorOpen = useProjectorStore((s) => s.isOpen)
 
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [pendingRestore, setPendingRestore] = useState<Session | null>(null)
+
+  // Initial fetch: quiz + any saved session (restore offered via dialog)
   useEffect(() => {
     if (!activeQuizId) return
-    window.api.quiz
-      .load(activeQuizId)
-      .then((loaded) => {
-        if (loaded === null) setError('Квиз не найден')
-        else setQuiz(loaded)
-      })
-      .catch((err: Error) => setError(err.message))
+    let cancelled = false
+    setLoading(true)
+    setLoadError(null)
+    void (async (): Promise<void> => {
+      try {
+        const [loaded, session] = await Promise.all([
+          window.api.quiz.load(activeQuizId),
+          window.api.session.load(activeQuizId)
+        ])
+        if (cancelled) return
+        if (!loaded) {
+          setLoadError('Квиз не найден')
+          setLoading(false)
+          return
+        }
+        if (session && session.currentSlideIndex > 0) {
+          // Load fresh first, then ask user whether to restore. Loading fresh
+          // means cancelling the dialog leaves the host in a sane state.
+          load(loaded, null)
+          setPendingRestore(session)
+        } else {
+          load(loaded, session)
+        }
+        setLoading(false)
+      } catch (err) {
+        if (cancelled) return
+        setLoadError((err as Error).message)
+        setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+      reset()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeQuizId])
 
-  return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between border-b border-neutral-800 bg-neutral-900/60 px-8 py-4">
+  useSessionAutosave()
+  useHostTimerTick()
+  useProjectorAutoPush()
+  useHostHotkeys(quiz, slides[currentIndex] ?? null)
+
+  const toggleProjector = async (): Promise<void> => {
+    if (projectorOpen) await window.api.projector.close()
+    else await window.api.projector.open()
+  }
+
+  const handleRestore = (): void => {
+    if (!quiz || !pendingRestore) return
+    load(quiz, pendingRestore)
+    setPendingRestore(null)
+  }
+
+  const handleDiscardSession = async (): Promise<void> => {
+    if (!quiz) return
+    setPendingRestore(null)
+    await window.api.session.delete(quiz.id).catch(() => {})
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center text-neutral-500">Загрузка…</div>
+    )
+  }
+
+  if (loadError || !quiz) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center gap-4">
+        <div className="text-red-300">{loadError ?? 'Не удалось открыть режим ведения'}</div>
         <button
           onClick={backToLibrary}
-          className="flex items-center gap-2 rounded-lg border border-neutral-700 px-3 py-2 text-sm text-neutral-200 transition hover:bg-neutral-800"
+          className="rounded-lg bg-sand-400 px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-sand-300"
         >
-          <ArrowLeft size={16} /> В библиотеку
+          ← В библиотеку
         </button>
-        <div className="font-display text-2xl tracking-wide">
-          {quiz?.title ?? 'Режим ведения'}
+      </div>
+    )
+  }
+
+  const currentSlide = slides[currentIndex]
+
+  return (
+    <div className="flex h-screen flex-col">
+      <header className="flex shrink-0 items-center justify-between border-b border-neutral-800 bg-neutral-900/60 px-6 py-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={backToLibrary}
+            className="flex items-center gap-2 rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 transition hover:bg-neutral-800"
+          >
+            <ArrowLeft size={14} /> Библиотека
+          </button>
+          <div className="font-display text-xl tracking-wide text-neutral-100">{quiz.title}</div>
         </div>
-        <div className="w-32" />
+        <div className="flex items-center gap-3">
+          <SaveStatusBadge status={saveStatus} />
+          <button
+            onClick={toggleProjector}
+            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition ${
+              projectorOpen
+                ? 'border-emerald-700/60 bg-emerald-900/30 text-emerald-200 hover:bg-emerald-900/50'
+                : 'border-neutral-700 text-neutral-300 hover:bg-neutral-800'
+            }`}
+          >
+            {projectorOpen ? <MonitorOff size={14} /> : <Monitor size={14} />}
+            {projectorOpen ? 'Проектор открыт' : 'Открыть проектор'}
+          </button>
+        </div>
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        {error && <div className="text-red-300">{error}</div>}
-        {!error && !quiz && <div className="text-neutral-500">Загрузка…</div>}
-        {quiz && (
-          <>
-            <h2 className="font-display text-3xl tracking-wide">Режим ведения скоро</h2>
-            <p className="max-w-md text-neutral-400">
-              План слайдов, таймер, лидерборд и управление проектором появятся на Этапе 7.
-            </p>
-          </>
-        )}
-      </main>
+      <div className="flex min-h-0 flex-1">
+        <aside className="w-[260px] shrink-0 border-r border-neutral-800 bg-neutral-950/50">
+          <SlidePlanColumn
+            quiz={quiz}
+            slides={slides}
+            currentIndex={currentIndex}
+            onSelect={goto}
+          />
+        </aside>
+
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          {currentSlide && (
+            <SlideStage
+              quiz={quiz}
+              slide={currentSlide}
+              currentIndex={currentIndex}
+              totalSlides={slides.length}
+              onPrev={prev}
+              onNext={next}
+            />
+          )}
+        </main>
+
+        <aside className="w-[320px] shrink-0 border-l border-neutral-800 bg-neutral-950/50">
+          {currentSlide && <TeamsPanel quiz={quiz} slide={currentSlide} />}
+        </aside>
+      </div>
+
+      <ConfirmDialog
+        open={pendingRestore !== null}
+        title="Восстановить сессию?"
+        message={
+          pendingRestore && (
+            <span>
+              Найдена незавершённая сессия от{' '}
+              {new Date(pendingRestore.updatedAt).toLocaleString('ru-RU')}, остановилась на слайде{' '}
+              {pendingRestore.currentSlideIndex + 1}. Продолжить с того же места?
+            </span>
+          )
+        }
+        confirmLabel="Восстановить"
+        cancelLabel="Начать заново"
+        onConfirm={handleRestore}
+        onCancel={handleDiscardSession}
+      />
     </div>
   )
+}
+
+function SaveStatusBadge({ status }: { status: SaveStatus }): JSX.Element {
+  switch (status) {
+    case 'idle':
+    case 'saved':
+      return (
+        <span className="flex items-center gap-1.5 text-xs text-emerald-400">
+          <Check size={12} /> Сессия сохранена
+        </span>
+      )
+    case 'dirty':
+      return <span className="text-xs text-neutral-400">Изменения…</span>
+    case 'saving':
+      return (
+        <span className="flex items-center gap-1.5 text-xs text-neutral-400">
+          <Loader2 size={12} className="animate-spin" /> Сохраняем сессию…
+        </span>
+      )
+    case 'error':
+      return (
+        <span className="flex items-center gap-1.5 text-xs text-red-300">
+          <AlertCircle size={12} /> Сессия не сохранилась
+        </span>
+      )
+  }
 }

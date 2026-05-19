@@ -1,7 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { Session } from '../shared/session'
 import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
-import type { MediaKind, Quiz, QuizMasterApi, Unsubscribe } from '../shared/types'
+import type { MediaAction, MediaKind, Quiz, QuizMasterApi, Unsubscribe } from '../shared/types'
 
 const api: QuizMasterApi = {
   quiz: {
@@ -39,7 +40,21 @@ const api: QuizMasterApi = {
       return () => {
         ipcRenderer.off(Channels.ProjectorUpdateEvent, handler)
       }
+    },
+    mediaControl: (action: MediaAction) =>
+      ipcRenderer.invoke(Channels.ProjectorMediaControl, action),
+    onMediaCommand: (cb: (action: MediaAction) => void): Unsubscribe => {
+      const handler = (_: Electron.IpcRendererEvent, action: MediaAction): void => cb(action)
+      ipcRenderer.on(Channels.ProjectorMediaEvent, handler)
+      return () => {
+        ipcRenderer.off(Channels.ProjectorMediaEvent, handler)
+      }
     }
+  },
+  session: {
+    save: (session: Session) => ipcRenderer.invoke(Channels.SessionSave, session),
+    load: (quizId: string) => ipcRenderer.invoke(Channels.SessionLoad, quizId),
+    delete: (quizId: string) => ipcRenderer.invoke(Channels.SessionDelete, quizId)
   }
 }
 

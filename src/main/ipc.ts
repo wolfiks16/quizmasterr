@@ -1,15 +1,18 @@
 import { ipcMain } from 'electron'
+import type { Session } from '../shared/session'
 import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
-import type { MediaKind, Quiz } from '../shared/types'
+import type { MediaAction, MediaKind, Quiz } from '../shared/types'
 import { pickMedia, saveMedia } from './media'
 import {
   closeProjector,
   getCurrentPayload,
   isProjectorOpen,
   openProjector,
+  sendMediaCommand,
   sendToProjector
 } from './projector'
+import { deleteSession, loadSession, saveSession } from './sessions'
 import { deleteQuiz, duplicateQuiz, listQuizzes, loadQuiz, saveQuiz } from './storage'
 
 export function registerIpcHandlers(): void {
@@ -45,4 +48,11 @@ export function registerIpcHandlers(): void {
       event.sender.send(Channels.ProjectorUpdateEvent, payload)
     }
   })
+  ipcMain.handle(Channels.ProjectorMediaControl, async (_event, action: MediaAction) => {
+    sendMediaCommand(action)
+  })
+
+  ipcMain.handle(Channels.SessionSave, async (_event, session: Session) => saveSession(session))
+  ipcMain.handle(Channels.SessionLoad, async (_event, quizId: string) => loadSession(quizId))
+  ipcMain.handle(Channels.SessionDelete, async (_event, quizId: string) => deleteSession(quizId))
 }

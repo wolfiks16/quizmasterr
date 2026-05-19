@@ -1,18 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ProjectorPayload } from '../../shared/slides'
 import SlideRenderer from '../components/slides/SlideRenderer'
 
 export default function ProjectorApp(): JSX.Element {
   const [payload, setPayload] = useState<ProjectorPayload | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
 
+  // Slide updates from main
   useEffect(() => {
     let mounted = true
     const unsubscribe = window.api.projector.onUpdate((p) => {
       if (!mounted) return
       setPayload(p)
     })
-    // Pull whatever the main process is currently holding, then signal ready
-    // so any payload sent before we mounted is replayed.
     window.api.projector
       .getCurrent()
       .then((current) => {
@@ -27,19 +27,51 @@ export default function ProjectorApp(): JSX.Element {
     }
   }, [])
 
+  // Esc closes the projector window
+  useEffect(() => {
+    const handler = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        window.api.projector.close().catch(() => {})
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
+
+  // Media remote control — finds the first audio/video element on the slide
+  useEffect(() => {
+    return window.api.projector.onMediaCommand((action) => {
+      const el = stageRef.current?.querySelector<HTMLMediaElement>('audio, video')
+      if (!el) return
+      switch (action) {
+        case 'play':
+          void el.play().catch(() => {})
+          break
+        case 'pause':
+          el.pause()
+          break
+        case 'stop':
+          el.pause()
+          el.currentTime = 0
+          break
+      }
+    })
+  }, [])
+
   if (!payload) {
     return (
       <div className="grid h-screen w-screen place-items-center bg-black text-neutral-700">
         <div className="text-center">
           <div className="font-display text-4xl tracking-widest">QUIZMASTER</div>
           <div className="mt-2 text-sm uppercase tracking-[0.4em]">Projector ready</div>
+          <div className="mt-6 text-xs text-neutral-600">Esc — закрыть окно</div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-black">
+    <div ref={stageRef} className="flex h-screen w-screen items-center justify-center bg-black">
       <div className="h-full w-full">
         <SlideRenderer
           slide={payload.slide}
