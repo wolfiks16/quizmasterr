@@ -1,8 +1,15 @@
-import { app, BrowserWindow, session, shell } from 'electron'
+import { app, BrowserWindow, protocol, session, shell } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registerIpcHandlers } from './ipc'
+import { registerMediaProtocol } from './media'
 import { ensureDataDirs } from './storage'
+
+// Must run before app.whenReady — declares the scheme so the renderer
+// treats media:// URLs as standard, secure, and CSP-eligible.
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: false } }
+])
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
@@ -13,8 +20,8 @@ function installCsp(): void {
     "default-src 'self' http://localhost:5173 ws://localhost:5173; " +
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:5173; " +
     "style-src 'self' 'unsafe-inline' http://localhost:5173; " +
-    "img-src 'self' data: file: blob: http://localhost:5173; " +
-    "media-src 'self' file: blob:; " +
+    "img-src 'self' data: media: file: blob: http://localhost:5173; " +
+    "media-src 'self' media: file: blob:; " +
     "font-src 'self' data: http://localhost:5173; " +
     "connect-src 'self' http://localhost:5173 ws://localhost:5173;"
 
@@ -22,8 +29,8 @@ function installCsp(): void {
     "default-src 'self'; " +
     "script-src 'self'; " +
     "style-src 'self' 'unsafe-inline'; " +
-    "img-src 'self' data: file: blob:; " +
-    "media-src 'self' file: blob:; " +
+    "img-src 'self' data: media: file: blob:; " +
+    "media-src 'self' media: file: blob:; " +
     "font-src 'self' data:;"
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -79,6 +86,7 @@ function createMainWindow(): void {
 app.whenReady().then(async () => {
   await ensureDataDirs()
   registerIpcHandlers()
+  registerMediaProtocol()
   installCsp()
   createMainWindow()
 

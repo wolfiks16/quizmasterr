@@ -1,9 +1,11 @@
-import { AlertCircle, ArrowLeft, Check, Loader2, Play } from 'lucide-react'
-import { useEffect } from 'react'
+import { AlertCircle, ArrowLeft, Check, Loader2, Palette, Play, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import RoundEditor from '../components/editor/RoundEditor'
 import QuestionEditor from '../components/editor/QuestionEditor'
 import RoundList from '../components/editor/RoundList'
 import SlidesPreviewList from '../components/editor/SlidesPreviewList'
+import TeamsManager from '../components/editor/TeamsManager'
+import ThemeSettings from '../components/editor/ThemeSettings'
 import { useAutosave } from '../hooks/useAutosave'
 import { useEditorStore, type SaveStatus } from '../store/editorStore'
 import { useUiStore } from '../store/uiStore'
@@ -22,6 +24,8 @@ export default function Editor(): JSX.Element {
     reset,
     setTitle
   } = useEditorStore()
+  const [teamsOpen, setTeamsOpen] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
 
   useAutosave()
 
@@ -88,8 +92,28 @@ export default function Editor(): JSX.Element {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <aside className="w-[260px] shrink-0 overflow-y-auto border-r border-neutral-800 bg-neutral-950/50 p-4">
-          <RoundList rounds={quiz.rounds} />
+        <aside className="flex w-[260px] shrink-0 flex-col border-r border-neutral-800 bg-neutral-950/50">
+          <div className="flex-1 overflow-y-auto p-4">
+            <RoundList rounds={quiz.rounds} />
+          </div>
+          <div className="flex gap-2 border-t border-neutral-800 p-3">
+            <button
+              onClick={() => setTeamsOpen(true)}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/50 px-3 py-2 text-sm text-neutral-300 transition hover:border-neutral-700 hover:bg-neutral-900"
+            >
+              <Users size={14} /> Команды
+              <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400">
+                {quiz.teams.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setThemeOpen(true)}
+              className="flex items-center justify-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/50 px-3 py-2 text-sm text-neutral-300 transition hover:border-neutral-700 hover:bg-neutral-900"
+              title="Тема квиза"
+            >
+              <Palette size={14} />
+            </button>
+          </div>
         </aside>
 
         <main className="min-w-0 flex-1 overflow-y-auto p-8">
@@ -98,6 +122,7 @@ export default function Editor(): JSX.Element {
               round={selectedRound}
               question={selectedQuestion}
               index={selectedQuestionIndex}
+              quizId={quiz.id}
             />
           )}
           {!selectedQuestion && selectedRound && <RoundEditor round={selectedRound} />}
@@ -119,6 +144,9 @@ export default function Editor(): JSX.Element {
           <SlidesPreviewList quiz={quiz} />
         </aside>
       </div>
+
+      <TeamsManager open={teamsOpen} onClose={() => setTeamsOpen(false)} teams={quiz.teams} />
+      <ThemeSettings open={themeOpen} onClose={() => setThemeOpen(false)} theme={quiz.theme} />
     </div>
   )
 }

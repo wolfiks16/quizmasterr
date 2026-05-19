@@ -1,6 +1,14 @@
 import { create } from 'zustand'
 import { createEmptyRound, newId } from '../../shared/quiz'
-import type { ABCDQuestion, Question, QuestionType, Quiz, Round } from '../../shared/types'
+import type {
+  ABCDQuestion,
+  Question,
+  QuestionType,
+  Quiz,
+  Round,
+  Team,
+  Theme
+} from '../../shared/types'
 
 type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
 
@@ -33,10 +41,37 @@ interface EditorState {
   selectRound: (roundId: string | null) => void
   selectQuestion: (roundId: string, questionId: string) => void
 
+  addTeam: (name: string, color?: string) => void
+  addTeamsBulk: (names: string[]) => void
+  renameTeam: (teamId: string, name: string) => void
+  setTeamColor: (teamId: string, color: string) => void
+  deleteTeam: (teamId: string) => void
+
+  updateTheme: (patch: Partial<Theme>) => void
+  applyTheme: (theme: Theme) => void
+
   /** Called by the autosave effect after a successful write. */
   markSaved: () => void
   markSaving: () => void
   markSaveError: (message: string) => void
+}
+
+const TEAM_PALETTE = [
+  '#f97316',
+  '#facc15',
+  '#22c55e',
+  '#06b6d4',
+  '#6366f1',
+  '#ec4899',
+  '#ef4444',
+  '#a855f7'
+]
+
+function pickTeamColor(existing: Team[]): string {
+  for (const color of TEAM_PALETTE) {
+    if (!existing.some((t) => t.color === color)) return color
+  }
+  return TEAM_PALETTE[existing.length % TEAM_PALETTE.length]!
 }
 
 function mutateQuiz(state: EditorState, mutator: (quiz: Quiz) => Quiz): Partial<EditorState> {
@@ -249,6 +284,68 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   selectRound: (roundId) => set({ selectedRoundId: roundId, selectedQuestionId: null }),
   selectQuestion: (roundId, questionId) =>
     set({ selectedRoundId: roundId, selectedQuestionId: questionId }),
+
+  addTeam: (name, color) =>
+    set((state) =>
+      mutateQuiz(state, (q) => {
+        const trimmed = name.trim()
+        if (!trimmed) return q
+        const team: Team = {
+          id: newId(),
+          name: trimmed,
+          color: color ?? pickTeamColor(q.teams),
+          scores: {}
+        }
+        return { ...q, teams: [...q.teams, team] }
+      })
+    ),
+
+  addTeamsBulk: (names) =>
+    set((state) =>
+      mutateQuiz(state, (q) => {
+        let teams = [...q.teams]
+        for (const raw of names) {
+          const trimmed = raw.trim()
+          if (!trimmed) continue
+          teams.push({
+            id: newId(),
+            name: trimmed,
+            color: pickTeamColor(teams),
+            scores: {}
+          })
+        }
+        return { ...q, teams }
+      })
+    ),
+
+  renameTeam: (teamId, name) =>
+    set((state) =>
+      mutateQuiz(state, (q) => ({
+        ...q,
+        teams: q.teams.map((t) => (t.id === teamId ? { ...t, name: name.trim() || t.name } : t))
+      }))
+    ),
+
+  setTeamColor: (teamId, color) =>
+    set((state) =>
+      mutateQuiz(state, (q) => ({
+        ...q,
+        teams: q.teams.map((t) => (t.id === teamId ? { ...t, color } : t))
+      }))
+    ),
+
+  deleteTeam: (teamId) =>
+    set((state) =>
+      mutateQuiz(state, (q) => ({
+        ...q,
+        teams: q.teams.filter((t) => t.id !== teamId)
+      }))
+    ),
+
+  updateTheme: (patch) =>
+    set((state) => mutateQuiz(state, (q) => ({ ...q, theme: { ...q.theme, ...patch } }))),
+
+  applyTheme: (theme) => set((state) => mutateQuiz(state, (q) => ({ ...q, theme }))),
 
   markSaved: () => {
     if (get().saveStatus === 'saving') {

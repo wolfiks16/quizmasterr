@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { Channels } from '../shared/types'
-import type { Quiz, QuizMasterApi } from '../shared/types'
+import type { MediaKind, Quiz, QuizMasterApi } from '../shared/types'
 
 const api: QuizMasterApi = {
   quiz: {
@@ -9,6 +9,11 @@ const api: QuizMasterApi = {
     save: (quiz: Quiz) => ipcRenderer.invoke(Channels.QuizSave, quiz),
     delete: (id: string) => ipcRenderer.invoke(Channels.QuizDelete, id),
     duplicate: (id: string) => ipcRenderer.invoke(Channels.QuizDuplicate, id)
+  },
+  media: {
+    pick: (kinds: MediaKind[]) => ipcRenderer.invoke(Channels.MediaPick, kinds),
+    save: (quizId: string, sourcePath: string) =>
+      ipcRenderer.invoke(Channels.MediaSave, quizId, sourcePath)
   }
 }
 

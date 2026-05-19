@@ -102,8 +102,17 @@ export const Channels = {
   QuizLoad: 'quiz:load',
   QuizSave: 'quiz:save',
   QuizDelete: 'quiz:delete',
-  QuizDuplicate: 'quiz:duplicate'
+  QuizDuplicate: 'quiz:duplicate',
+  MediaPick: 'media:pick',
+  MediaSave: 'media:save'
 } as const
+
+export type MediaKind = 'image' | 'audio' | 'video'
+
+export interface MediaPickResult {
+  path: string
+  name: string
+}
 
 /** Shape of the API exposed by preload to the renderer. */
 export interface QuizMasterApi {
@@ -113,5 +122,11 @@ export interface QuizMasterApi {
     save: (quiz: Quiz) => Promise<void>
     delete: (id: string) => Promise<void>
     duplicate: (id: string) => Promise<QuizSummary>
+  }
+  media: {
+    /** Open a native file dialog filtered by kinds. Returns null if cancelled. */
+    pick: (kinds: MediaKind[]) => Promise<MediaPickResult | null>
+    /** Copy a picked file into the quiz's media folder. Returns the relative filename. */
+    save: (quizId: string, sourcePath: string) => Promise<string>
   }
 }

@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type { Round } from '../../../shared/types'
 import { useEditorStore } from '../../store/editorStore'
+import Field from './Field'
 
 interface RoundEditorProps {
   round: Round
@@ -113,22 +114,6 @@ export default function RoundEditor({ round }: RoundEditorProps): JSX.Element {
           </div>
         </div>
       </label>
-    </div>
-  )
-}
-
-interface FieldProps {
-  label: string
-  hint?: string
-  children: JSX.Element | JSX.Element[]
-}
-
-function Field({ label, hint, children }: FieldProps): JSX.Element {
-  return (
-    <div>
-      <div className="mb-1.5 text-xs uppercase tracking-widest text-neutral-500">{label}</div>
-      {children}
-      {hint && <div className="mt-1 text-xs text-neutral-500">{hint}</div>}
     </div>
   )
 }

@@ -1,11 +1,16 @@
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import type { Question, QuestionType, Round } from '../../../shared/types'
 import { useEditorStore } from '../../store/editorStore'
+import Field from './Field'
+import MediaQuestionEditor from './MediaQuestionEditor'
+import OpenQuestionEditor from './OpenQuestionEditor'
+import PlaceholderQuestionEditor from './PlaceholderQuestionEditor'
 
 interface QuestionEditorProps {
   round: Round
   question: Question
   index: number
+  quizId: string
 }
 
 const TYPE_LABELS: Record<QuestionType, string> = {
@@ -25,7 +30,8 @@ const TYPE_DESCRIPTIONS: Record<QuestionType, string> = {
 export default function QuestionEditor({
   round,
   question,
-  index
+  index,
+  quizId
 }: QuestionEditorProps): JSX.Element {
   const {
     updateQuestion,
@@ -105,17 +111,15 @@ export default function QuestionEditor({
         />
       </Field>
 
-      {question.type === 'abcd' ? (
-        <ABCDFields round={round} question={question} />
-      ) : (
-        <div className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/30 p-6 text-center">
-          <div className="font-display text-xl text-neutral-300">
-            Редактор «{TYPE_LABELS[question.type]}» появится на Этапе 4
-          </div>
-          <div className="mt-1 text-sm text-neutral-500">
-            Тип уже сохранится с квизом. Сейчас редактируется только текст и общие поля ниже.
-          </div>
-        </div>
+      {question.type === 'abcd' && <ABCDFields round={round} question={question} />}
+      {question.type === 'open' && (
+        <OpenQuestionEditor round={round} question={question} />
+      )}
+      {question.type === 'media' && (
+        <MediaQuestionEditor round={round} question={question} quizId={quizId} />
+      )}
+      {question.type === 'placeholder' && (
+        <PlaceholderQuestionEditor round={round} question={question} />
       )}
 
       <div className="grid grid-cols-2 gap-4">
@@ -250,21 +254,5 @@ function ABCDFields({ round, question }: ABCDFieldsProps): JSX.Element {
         )}
       </div>
     </Field>
-  )
-}
-
-interface FieldProps {
-  label: string
-  hint?: string
-  children: JSX.Element | JSX.Element[]
-}
-
-function Field({ label, hint, children }: FieldProps): JSX.Element {
-  return (
-    <div>
-      <div className="mb-1.5 text-xs uppercase tracking-widest text-neutral-500">{label}</div>
-      {children}
-      {hint && <div className="mt-1 text-xs text-neutral-500">{hint}</div>}
-    </div>
   )
 }
