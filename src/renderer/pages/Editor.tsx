@@ -1,4 +1,14 @@
-import { AlertCircle, ArrowLeft, Check, Loader2, Palette, Play, Users } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  Loader2,
+  Monitor,
+  MonitorOff,
+  Palette,
+  Play,
+  Users
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import RoundEditor from '../components/editor/RoundEditor'
 import QuestionEditor from '../components/editor/QuestionEditor'
@@ -8,6 +18,7 @@ import TeamsManager from '../components/editor/TeamsManager'
 import ThemeSettings from '../components/editor/ThemeSettings'
 import { useAutosave } from '../hooks/useAutosave'
 import { useEditorStore, type SaveStatus } from '../store/editorStore'
+import { useProjectorStore } from '../store/projectorStore'
 import { useUiStore } from '../store/uiStore'
 
 export default function Editor(): JSX.Element {
@@ -26,6 +37,15 @@ export default function Editor(): JSX.Element {
   } = useEditorStore()
   const [teamsOpen, setTeamsOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
+  const projectorOpen = useProjectorStore((s) => s.isOpen)
+
+  const toggleProjector = async (): Promise<void> => {
+    if (projectorOpen) {
+      await window.api.projector.close()
+    } else {
+      await window.api.projector.open()
+    }
+  }
 
   useAutosave()
 
@@ -82,6 +102,22 @@ export default function Editor(): JSX.Element {
         </div>
         <div className="flex items-center gap-3">
           <SaveStatusBadge status={saveStatus} error={saveError} />
+          <button
+            onClick={toggleProjector}
+            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition ${
+              projectorOpen
+                ? 'border-emerald-700/60 bg-emerald-900/30 text-emerald-200 hover:bg-emerald-900/50'
+                : 'border-neutral-700 text-neutral-300 hover:bg-neutral-800'
+            }`}
+            title={
+              projectorOpen
+                ? 'Закрыть окно проектора'
+                : 'Открыть окно проектора (на втором мониторе, если доступен)'
+            }
+          >
+            {projectorOpen ? <MonitorOff size={14} /> : <Monitor size={14} />}
+            {projectorOpen ? 'Проектор открыт' : 'Открыть проектор'}
+          </button>
           <button
             onClick={() => openHost(quiz.id)}
             className="flex items-center gap-2 rounded-lg bg-sand-400 px-4 py-1.5 text-sm font-medium text-neutral-900 transition hover:bg-sand-300"

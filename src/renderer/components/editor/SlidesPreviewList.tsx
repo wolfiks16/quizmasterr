@@ -1,6 +1,8 @@
+import { Monitor } from 'lucide-react'
 import { useState } from 'react'
 import { expandQuizToSlides, slideId, type Slide } from '../../../shared/slides'
 import type { Quiz } from '../../../shared/types'
+import { useProjectorStore } from '../../store/projectorStore'
 import Modal from '../Modal'
 import SlideRenderer from '../slides/SlideRenderer'
 
@@ -11,6 +13,11 @@ interface SlidesPreviewListProps {
 export default function SlidesPreviewList({ quiz }: SlidesPreviewListProps): JSX.Element {
   const slides = expandQuizToSlides(quiz)
   const [enlarged, setEnlarged] = useState<Slide | null>(null)
+  const projectorOpen = useProjectorStore((s) => s.isOpen)
+
+  const sendToProjector = (slide: Slide): void => {
+    void window.api.projector.send({ slide, theme: quiz.theme, quizId: quiz.id })
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -45,9 +52,25 @@ export default function SlidesPreviewList({ quiz }: SlidesPreviewListProps): JSX
         widthClass="max-w-5xl"
       >
         {enlarged && (
-          <div className="overflow-hidden rounded-xl">
-            <SlideRenderer slide={enlarged} theme={quiz.theme} quizId={quiz.id} />
-          </div>
+          <>
+            <div className="overflow-hidden rounded-xl">
+              <SlideRenderer slide={enlarged} theme={quiz.theme} quizId={quiz.id} />
+            </div>
+            <div className="mt-4 flex justify-end">
+              <button
+                onClick={() => sendToProjector(enlarged)}
+                disabled={!projectorOpen}
+                title={
+                  projectorOpen
+                    ? 'Показать этот слайд на проекторе'
+                    : 'Откройте проектор кнопкой в шапке'
+                }
+                className="flex items-center gap-2 rounded-lg bg-sand-400 px-4 py-2 text-sm font-medium text-neutral-900 transition hover:enabled:bg-sand-300 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Monitor size={14} /> Показать на проекторе
+              </button>
+            </div>
+          </>
         )}
       </Modal>
     </div>

@@ -1,11 +1,13 @@
 import Editor from './pages/Editor'
 import Host from './pages/Host'
 import Library from './pages/Library'
+import { useProjectorStatusSync } from './store/projectorStore'
 import { useUiStore } from './store/uiStore'
 
 export default function App(): JSX.Element {
   const page = useUiStore((s) => s.page)
   const backToLibrary = useUiStore((s) => s.backToLibrary)
+  useProjectorStatusSync()
 
   return (
     <div className="min-h-screen w-full bg-neutral-950 text-neutral-100">

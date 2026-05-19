@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
-import type { MediaKind, Quiz, QuizMasterApi } from '../shared/types'
+import type { MediaKind, Quiz, QuizMasterApi, Unsubscribe } from '../shared/types'
 
 const api: QuizMasterApi = {
   quiz: {
@@ -14,6 +15,31 @@ const api: QuizMasterApi = {
     pick: (kinds: MediaKind[]) => ipcRenderer.invoke(Channels.MediaPick, kinds),
     save: (quizId: string, sourcePath: string) =>
       ipcRenderer.invoke(Channels.MediaSave, quizId, sourcePath)
+  },
+  projector: {
+    open: () => ipcRenderer.invoke(Channels.ProjectorOpen),
+    close: () => ipcRenderer.invoke(Channels.ProjectorClose),
+    isOpen: () => ipcRenderer.invoke(Channels.ProjectorIsOpen),
+    send: (payload: ProjectorPayload) => ipcRenderer.invoke(Channels.ProjectorSend, payload),
+    getCurrent: () => ipcRenderer.invoke(Channels.ProjectorGetCurrent),
+    notifyReady: () => ipcRenderer.invoke(Channels.ProjectorNotifyReady),
+    onStatusChange: (cb: (isOpen: boolean) => void): Unsubscribe => {
+      const handler = (_: Electron.IpcRendererEvent, isOpen: boolean): void => cb(isOpen)
+      ipcRenderer.on(Channels.ProjectorStatusEvent, handler)
+      return () => {
+        ipcRenderer.off(Channels.ProjectorStatusEvent, handler)
+      }
+    },
+    onUpdate: (cb: (payload: ProjectorPayload | null) => void): Unsubscribe => {
+      const handler = (
+        _: Electron.IpcRendererEvent,
+        payload: ProjectorPayload | null
+      ): void => cb(payload)
+      ipcRenderer.on(Channels.ProjectorUpdateEvent, handler)
+      return () => {
+        ipcRenderer.off(Channels.ProjectorUpdateEvent, handler)
+      }
+    }
   }
 }
 

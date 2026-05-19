@@ -1,7 +1,15 @@
 import { ipcMain } from 'electron'
+import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
 import type { MediaKind, Quiz } from '../shared/types'
 import { pickMedia, saveMedia } from './media'
+import {
+  closeProjector,
+  getCurrentPayload,
+  isProjectorOpen,
+  openProjector,
+  sendToProjector
+} from './projector'
 import { deleteQuiz, duplicateQuiz, listQuizzes, loadQuiz, saveQuiz } from './storage'
 
 export function registerIpcHandlers(): void {
@@ -15,4 +23,26 @@ export function registerIpcHandlers(): void {
     Channels.MediaSave,
     async (_event, quizId: string, sourcePath: string) => saveMedia(quizId, sourcePath)
   )
+
+  ipcMain.handle(Channels.ProjectorOpen, async () => {
+    await openProjector()
+    return { isOpen: isProjectorOpen() }
+  })
+  ipcMain.handle(Channels.ProjectorClose, async () => {
+    closeProjector()
+    return { isOpen: isProjectorOpen() }
+  })
+  ipcMain.handle(Channels.ProjectorIsOpen, async () => isProjectorOpen())
+  ipcMain.handle(Channels.ProjectorSend, async (_event, payload: ProjectorPayload) => {
+    sendToProjector(payload)
+  })
+  ipcMain.handle(Channels.ProjectorGetCurrent, async () => getCurrentPayload())
+  ipcMain.handle(Channels.ProjectorNotifyReady, async (event) => {
+    // When the projector renderer says it has mounted, replay the last
+    // payload so it doesn't start blank.
+    const payload = getCurrentPayload()
+    if (payload) {
+      event.sender.send(Channels.ProjectorUpdateEvent, payload)
+    }
+  })
 }

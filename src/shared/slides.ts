@@ -1,4 +1,4 @@
-import type { Question, Quiz, Round, Team } from './types'
+import type { Question, Quiz, Round, Team, Theme } from './types'
 
 export type Slide =
   | { kind: 'round-intro'; round: Round }
@@ -57,4 +57,11 @@ export function roundScore(team: Team, round: Round): number {
 /** Sum a team's points across the entire quiz. */
 export function totalScore(team: Team): number {
   return Object.values(team.scores).reduce((sum, v) => sum + v, 0)
+}
+
+/** Payload sent from the host renderer to the projector window. */
+export interface ProjectorPayload {
+  slide: Slide
+  theme: Theme
+  quizId: string
 }
