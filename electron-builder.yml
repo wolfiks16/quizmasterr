@@ -1,0 +1,30 @@
+appId: app.quizmaster
+productName: QuizMaster
+directories:
+  output: release/${version}
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+asarUnpack:
+  - resources/**
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+mac:
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  category: public.app-category.entertainment
+linux:
+  target:
+    - AppImage
+  category: AudioVideo
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
