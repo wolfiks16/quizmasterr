@@ -10,7 +10,9 @@ const api: QuizMasterApi = {
     load: (id: string) => ipcRenderer.invoke(Channels.QuizLoad, id),
     save: (quiz: Quiz) => ipcRenderer.invoke(Channels.QuizSave, quiz),
     delete: (id: string) => ipcRenderer.invoke(Channels.QuizDelete, id),
-    duplicate: (id: string) => ipcRenderer.invoke(Channels.QuizDuplicate, id)
+    duplicate: (id: string) => ipcRenderer.invoke(Channels.QuizDuplicate, id),
+    export: (id: string) => ipcRenderer.invoke(Channels.QuizExport, id),
+    import: () => ipcRenderer.invoke(Channels.QuizImport)
   },
   media: {
     pick: (kinds: MediaKind[]) => ipcRenderer.invoke(Channels.MediaPick, kinds),

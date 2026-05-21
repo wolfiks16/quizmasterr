@@ -4,6 +4,7 @@ import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
 import type { MediaAction, MediaKind, Quiz } from '../shared/types'
 import { pickMedia, saveMedia } from './media'
+import { exportQuiz, importQuiz } from './pack'
 import {
   closeProjector,
   getCurrentPayload,
@@ -21,6 +22,8 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.QuizSave, async (_event, quiz: Quiz) => saveQuiz(quiz))
   ipcMain.handle(Channels.QuizDelete, async (_event, id: string) => deleteQuiz(id))
   ipcMain.handle(Channels.QuizDuplicate, async (_event, id: string) => duplicateQuiz(id))
+  ipcMain.handle(Channels.QuizExport, async (_event, id: string) => exportQuiz(id))
+  ipcMain.handle(Channels.QuizImport, async () => importQuiz())
   ipcMain.handle(Channels.MediaPick, async (_event, kinds: MediaKind[]) => pickMedia(kinds))
   ipcMain.handle(
     Channels.MediaSave,

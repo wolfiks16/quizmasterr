@@ -10,6 +10,7 @@ export default function Library(): JSX.Element {
   const { openEditor, openHost, setPage } = useUiStore()
   const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<QuizSummary | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -56,6 +57,41 @@ export default function Library(): JSX.Element {
     }
   }
 
+  const handleExport = async (quiz: QuizSummary): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await window.api.quiz.export(quiz.id)
+      if (result) {
+        setNotice(
+          `Экспортирован «${quiz.title}» (${formatBytes(result.bytes)}, медиа: ${result.mediaCount})`
+        )
+      }
+    } catch (err) {
+      setError(`Не удалось экспортировать: ${(err as Error).message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleImport = async (): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await window.api.quiz.import()
+      if (result) {
+        await refresh()
+        setNotice(
+          `Импортирован «${result.summary.title}» (медиа: ${result.mediaCount})`
+        )
+      }
+    } catch (err) {
+      setError(`Не удалось импортировать: ${(err as Error).message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const confirmDelete = async (): Promise<void> => {
     if (!pendingDelete) return
     setBusy(true)
@@ -81,9 +117,10 @@ export default function Library(): JSX.Element {
         </div>
         <div className="flex items-center gap-3">
           <button
-            disabled
-            title="Импорт квизов появится на Этапе 8"
-            className="flex cursor-not-allowed items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-900/40 px-4 py-2 text-sm text-neutral-500 transition"
+            onClick={handleImport}
+            disabled={busy}
+            title="Открыть .qmpack-файл и добавить квиз в библиотеку"
+            className="flex items-center gap-2 rounded-lg border border-neutral-700 px-4 py-2 text-sm text-neutral-200 transition hover:enabled:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FolderInput size={16} /> Импортировать
           </button>
@@ -106,8 +143,28 @@ export default function Library(): JSX.Element {
 
       <main className="flex flex-1 flex-col p-8">
         {error && (
-          <div className="mb-6 rounded-lg border border-red-700/40 bg-red-900/30 px-4 py-3 text-sm text-red-200">
-            {error}
+          <div className="mb-6 flex items-start justify-between gap-4 rounded-lg border border-red-700/40 bg-red-900/30 px-4 py-3 text-sm text-red-200">
+            <span>{error}</span>
+            <button
+              onClick={() => setError(null)}
+              className="shrink-0 text-red-300 hover:text-red-100"
+              aria-label="Скрыть"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {notice && (
+          <div className="mb-6 flex items-start justify-between gap-4 rounded-lg border border-emerald-700/40 bg-emerald-900/20 px-4 py-3 text-sm text-emerald-200">
+            <span>{notice}</span>
+            <button
+              onClick={() => setNotice(null)}
+              className="shrink-0 text-emerald-300 hover:text-emerald-100"
+              aria-label="Скрыть"
+            >
+              ✕
+            </button>
           </div>
         )}
 
@@ -148,6 +205,7 @@ export default function Library(): JSX.Element {
                     onRun={() => openHost(q.id)}
                     onEdit={() => openEditor(q.id)}
                     onDuplicate={() => handleDuplicate(q.id)}
+                    onExport={() => handleExport(q)}
                     onDelete={() => setPendingDelete(q)}
                   />
                 </li>
@@ -178,4 +236,11 @@ export default function Library(): JSX.Element {
       />
     </div>
   )
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} Б`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} ГБ`
 }

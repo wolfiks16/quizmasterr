@@ -103,6 +103,8 @@ export const Channels = {
   QuizSave: 'quiz:save',
   QuizDelete: 'quiz:delete',
   QuizDuplicate: 'quiz:duplicate',
+  QuizExport: 'quiz:export',
+  QuizImport: 'quiz:import',
   MediaPick: 'media:pick',
   MediaSave: 'media:save',
   ProjectorOpen: 'projector:open',
@@ -132,6 +134,22 @@ export interface MediaPickResult {
   name: string
 }
 
+export interface QuizExportResult {
+  /** Absolute path of the written .qmpack file. */
+  path: string
+  /** Final size of the package, in bytes. */
+  bytes: number
+  /** Number of media files inlined. */
+  mediaCount: number
+}
+
+export interface QuizImportResult {
+  /** Summary for the freshly created quiz, with a brand-new id. */
+  summary: QuizSummary
+  /** Number of media files restored on disk. */
+  mediaCount: number
+}
+
 export type Unsubscribe = () => void
 
 // Type-only forward import — does not create a runtime cycle since it's erased.
@@ -148,6 +166,16 @@ export interface QuizMasterApi {
     save: (quiz: Quiz) => Promise<void>
     delete: (id: string) => Promise<void>
     duplicate: (id: string) => Promise<QuizSummary>
+    /**
+     * Open a Save dialog and write a self-contained .qmpack file
+     * (quiz + inlined media). Returns null if the user cancelled.
+     */
+    export: (id: string) => Promise<QuizExportResult | null>
+    /**
+     * Open an Open dialog, read a .qmpack file, and import it as a fresh quiz
+     * (with a new id). Returns null if the user cancelled.
+     */
+    import: () => Promise<QuizImportResult | null>
   }
   media: {
     /** Open a native file dialog filtered by kinds. Returns null if cancelled. */

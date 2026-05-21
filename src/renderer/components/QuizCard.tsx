@@ -6,6 +6,7 @@ interface QuizCardProps {
   onRun: () => void
   onEdit: () => void
   onDuplicate: () => void
+  onExport: () => void
   onDelete: () => void
 }
 
@@ -14,6 +15,7 @@ export default function QuizCard({
   onRun,
   onEdit,
   onDuplicate,
+  onExport,
   onDelete
 }: QuizCardProps): JSX.Element {
   return (
@@ -53,10 +55,7 @@ export default function QuizCard({
           <CardIconButton onClick={onDuplicate} label="Дублировать">
             <Copy size={16} />
           </CardIconButton>
-          <CardIconButton
-            disabled
-            label="Экспорт (Этап 8)"
-          >
+          <CardIconButton onClick={onExport} label="Экспортировать">
             <Download size={16} />
           </CardIconButton>
           <CardIconButton onClick={onDelete} label="Удалить" danger>
