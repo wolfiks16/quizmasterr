@@ -105,6 +105,7 @@ export const Channels = {
   QuizDuplicate: 'quiz:duplicate',
   QuizExport: 'quiz:export',
   QuizImport: 'quiz:import',
+  ResultsExportXlsx: 'results:export-xlsx',
   MediaPick: 'media:pick',
   MediaSave: 'media:save',
   ProjectorOpen: 'projector:open',
@@ -149,6 +150,16 @@ export interface QuizImportResult {
   /** Number of media files restored on disk. */
   mediaCount: number
 }
+
+export interface ResultsExportResult {
+  /** Absolute path of the written .xlsx file. */
+  path: string
+  /** Size of the written file, in bytes. */
+  bytes: number
+}
+
+/** teamId → questionId → points awarded. */
+export type LiveScores = Record<string, Record<string, number>>
 
 export type Unsubscribe = () => void
 
@@ -207,5 +218,13 @@ export interface QuizMasterApi {
     save: (session: Session) => Promise<void>
     load: (quizId: string) => Promise<Session | null>
     delete: (quizId: string) => Promise<void>
+  }
+  results: {
+    /**
+     * Open a Save dialog and write a multi-sheet .xlsx with the current
+     * leaderboard + per-team / per-question breakdown. The scores map comes
+     * from the host renderer (mirrors the live in-memory state).
+     */
+    exportXlsx: (quiz: Quiz, scores: LiveScores) => Promise<ResultsExportResult | null>
   }
 }

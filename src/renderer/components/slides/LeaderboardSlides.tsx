@@ -1,8 +1,8 @@
 import type { Team, Theme } from '../../../shared/types'
-import { totalScore } from '../../../shared/slides'
+import { rankTeams, type RankedTeam } from '../../../shared/slides'
 import SlideFrame, { AccentBadge } from './SlideFrame'
 
-const MEDALS = ['🥇', '🥈', '🥉']
+const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
 interface LeaderboardSlideProps {
   teams: Team[]
@@ -10,7 +10,7 @@ interface LeaderboardSlideProps {
 }
 
 export function LeaderboardSlide({ teams, theme }: LeaderboardSlideProps): JSX.Element {
-  const ranked = rank(teams)
+  const ranked = rankTeams(teams)
   return (
     <SlideFrame theme={theme}>
       <AccentBadge accent={theme.accentColor}>Лидерборд</AccentBadge>
@@ -33,8 +33,15 @@ export function LeaderboardSlide({ teams, theme }: LeaderboardSlideProps): JSX.E
         </div>
       ) : (
         <ul className="mt-auto flex flex-col" style={{ gap: '1.5cqi', fontSize: '4cqi' }}>
-          {ranked.map((row, i) => (
-            <TeamRow key={row.team.id} index={i} name={row.team.name} score={row.score} color={row.team.color} accent={theme.accentColor} />
+          {ranked.map((row) => (
+            <TeamRow
+              key={row.team.id}
+              rank={row.rank}
+              name={row.team.name}
+              score={row.score}
+              color={row.team.color}
+              accent={theme.accentColor}
+            />
           ))}
         </ul>
       )}
@@ -48,39 +55,26 @@ interface FinalSlideProps {
 }
 
 export function FinalSlide({ teams, theme }: FinalSlideProps): JSX.Element {
-  const ranked = rank(teams)
-  const winner = ranked[0]
-  const others = ranked.slice(1)
+  const ranked = rankTeams(teams)
+  const winners = ranked.filter((r) => r.rank === 1)
+  const others = ranked.filter((r) => r.rank > 1)
+  const multiWinner = winners.length > 1
 
   return (
     <SlideFrame theme={theme}>
       <div className="flex flex-col items-center text-center">
         <AccentBadge accent={theme.accentColor}>Финал</AccentBadge>
-        <div style={{ fontSize: '6cqi', opacity: 0.7, marginTop: '2cqi' }}>
-          Победитель квиза
+        <div style={{ fontSize: '5cqi', opacity: 0.7, marginTop: '2cqi' }}>
+          {multiWinner ? 'Победители квиза — ничья!' : 'Победитель квиза'}
         </div>
-        {winner ? (
-          <>
-            <div style={{ fontSize: '20cqi', lineHeight: 1, marginTop: '1cqi' }}>🏆</div>
-            <div
-              style={{
-                fontSize: '13cqi',
-                fontWeight: 800,
-                color: theme.accentColor,
-                lineHeight: 1,
-                marginTop: '1cqi'
-              }}
-            >
-              {winner.team.name}
-            </div>
-            <div style={{ fontSize: '4cqi', opacity: 0.7, marginTop: '1cqi' }}>
-              {winner.score} {pointsLabel(winner.score)}
-            </div>
-          </>
-        ) : (
+        {winners.length === 0 ? (
           <div style={{ fontSize: '5cqi', opacity: 0.5, marginTop: '4cqi' }}>
             Команды не добавлены
           </div>
+        ) : multiWinner ? (
+          <WinnersGrid winners={winners} accent={theme.accentColor} />
+        ) : (
+          <SingleWinner winner={winners[0]!} accent={theme.accentColor} />
         )}
       </div>
       {others.length > 0 && (
@@ -88,10 +82,10 @@ export function FinalSlide({ teams, theme }: FinalSlideProps): JSX.Element {
           className="mt-auto flex flex-col"
           style={{ gap: '1cqi', fontSize: '3.2cqi' }}
         >
-          {others.map((row, i) => (
+          {others.map((row) => (
             <TeamRow
               key={row.team.id}
-              index={i + 1}
+              rank={row.rank}
               name={row.team.name}
               score={row.score}
               color={row.team.color}
@@ -104,16 +98,80 @@ export function FinalSlide({ teams, theme }: FinalSlideProps): JSX.Element {
   )
 }
 
+function SingleWinner({ winner, accent }: { winner: RankedTeam; accent: string }): JSX.Element {
+  return (
+    <>
+      <div style={{ fontSize: '18cqi', lineHeight: 1, marginTop: '1cqi' }}>🏆</div>
+      <div
+        style={{
+          fontSize: '12cqi',
+          fontWeight: 800,
+          color: accent,
+          lineHeight: 1,
+          marginTop: '1cqi'
+        }}
+      >
+        {winner.team.name}
+      </div>
+      <div style={{ fontSize: '4cqi', opacity: 0.7, marginTop: '1cqi' }}>
+        {winner.score} {pointsLabel(winner.score)}
+      </div>
+    </>
+  )
+}
+
+function WinnersGrid({
+  winners,
+  accent
+}: {
+  winners: RankedTeam[]
+  accent: string
+}): JSX.Element {
+  // Trophy size and font scale down as the number of winners grows so the
+  // group still fits inside the 16:9 frame at usual projector sizes.
+  const trophyFs = winners.length <= 3 ? '11cqi' : winners.length <= 5 ? '8cqi' : '6cqi'
+  const nameFs = winners.length <= 3 ? '6cqi' : winners.length <= 5 ? '4.5cqi' : '3.6cqi'
+  const scoreFs = winners.length <= 3 ? '3cqi' : '2.4cqi'
+
+  return (
+    <div
+      className="mt-[2cqi] flex w-full flex-wrap items-end justify-center"
+      style={{ gap: '3cqi' }}
+    >
+      {winners.map((w) => (
+        <div key={w.team.id} className="flex flex-col items-center text-center" style={{ minWidth: '20cqi', maxWidth: '32cqi' }}>
+          <div style={{ fontSize: trophyFs, lineHeight: 1 }}>🏆</div>
+          <div
+            style={{
+              fontSize: nameFs,
+              fontWeight: 800,
+              color: accent,
+              lineHeight: 1.1,
+              marginTop: '1cqi',
+              wordBreak: 'break-word'
+            }}
+          >
+            {w.team.name}
+          </div>
+          <div style={{ fontSize: scoreFs, opacity: 0.7, marginTop: '0.5cqi' }}>
+            {w.score} {pointsLabel(w.score)}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 interface TeamRowProps {
-  index: number
+  rank: number
   name: string
   score: number
   color?: string
   accent: string
 }
 
-function TeamRow({ index, name, score, color, accent }: TeamRowProps): JSX.Element {
-  const medal = MEDALS[index]
+function TeamRow({ rank, name, score, color, accent }: TeamRowProps): JSX.Element {
+  const medal = MEDALS[rank]
   return (
     <li
       className="flex items-center"
@@ -121,11 +179,11 @@ function TeamRow({ index, name, score, color, accent }: TeamRowProps): JSX.Eleme
         gap: '2cqi',
         padding: '1.5cqi 2cqi',
         borderRadius: '1.5cqi',
-        background: index === 0 ? `${accent}26` : 'rgba(0,0,0,0.04)'
+        background: rank === 1 ? `${accent}26` : 'rgba(0,0,0,0.04)'
       }}
     >
       <span style={{ width: '5cqi', textAlign: 'center', fontSize: '3.5cqi' }}>
-        {medal ?? `${index + 1}.`}
+        {medal ?? `${rank}.`}
       </span>
       <span
         className="inline-block shrink-0 rounded-full"
@@ -135,10 +193,6 @@ function TeamRow({ index, name, score, color, accent }: TeamRowProps): JSX.Eleme
       <span style={{ fontWeight: 700, color: accent }}>{score}</span>
     </li>
   )
-}
-
-function rank(teams: Team[]): Array<{ team: Team; score: number }> {
-  return teams.map((t) => ({ team: t, score: totalScore(t) })).sort((a, b) => b.score - a.score)
 }
 
 function pointsLabel(n: number): string {

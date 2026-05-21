@@ -1,9 +1,12 @@
 import { Table, Trophy } from 'lucide-react'
 import type { Team } from '../../../shared/types'
 import type { Quiz } from '../../../shared/types'
+import { rankTeams } from '../../../shared/slides'
 import { teamsWithLiveScores } from '../../lib/hostScores'
-import { teamTotal, useHostStore } from '../../store/hostStore'
+import { useHostStore } from '../../store/hostStore'
 import { useProjectorStore } from '../../store/projectorStore'
+
+const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
 interface TeamsPanelProps {
   quiz: Quiz
@@ -69,30 +72,39 @@ export default function TeamsPanel({ quiz }: TeamsPanelProps): JSX.Element {
 
 function LeaderboardList({ teams, accent }: { teams: Team[]; accent: string }): JSX.Element {
   const scores = useHostStore((s) => s.scores)
-  const ranked = [...teams]
-    .map((t) => ({ team: t, score: teamTotal(scores, t.id) }))
-    .sort((a, b) => b.score - a.score)
+  // Bake live scores into teams so rankTeams sees the right values
+  const liveTeams = teams.map((t) => ({ ...t, scores: scores[t.id] ?? {} }))
+  const ranked = rankTeams(liveTeams)
 
   return (
     <ul className="flex flex-col gap-2">
-      {ranked.map((row, i) => (
-        <li
-          key={row.team.id}
-          className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${
-            i === 0 && row.score > 0
-              ? 'border-sand-500/50 bg-sand-500/10'
-              : 'border-neutral-800 bg-neutral-900/40'
-          }`}
-        >
-          <span className="w-5 text-right text-sm text-neutral-500">{i + 1}.</span>
-          <span
-            className="inline-block h-3 w-3 rounded-full"
-            style={{ background: row.team.color ?? '#888' }}
-          />
-          <span className="flex-1 truncate text-sm text-neutral-100">{row.team.name}</span>
-          <span style={{ color: accent, fontWeight: 700 }}>{row.score}</span>
-        </li>
-      ))}
+      {ranked.map((row) => {
+        const medal = MEDALS[row.rank]
+        const isLeader = row.rank === 1 && row.score > 0
+        return (
+          <li
+            key={row.team.id}
+            className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${
+              isLeader
+                ? 'border-sand-500/50 bg-sand-500/10'
+                : 'border-neutral-800 bg-neutral-900/40'
+            }`}
+          >
+            <span
+              className="w-6 text-center text-sm"
+              style={{ color: medal ? undefined : 'rgb(115 115 115)' }}
+            >
+              {medal ?? `${row.rank}.`}
+            </span>
+            <span
+              className="inline-block h-3 w-3 rounded-full"
+              style={{ background: row.team.color ?? '#888' }}
+            />
+            <span className="flex-1 truncate text-sm text-neutral-100">{row.team.name}</span>
+            <span style={{ color: accent, fontWeight: 700 }}>{row.score}</span>
+          </li>
+        )
+      })}
     </ul>
   )
 }

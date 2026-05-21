@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Flag, Trophy, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Download, Flag, Trophy, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Quiz, Round } from '../../../shared/types'
@@ -29,6 +29,9 @@ export default function ScoreSheet({ quiz }: ScoreSheetProps): JSX.Element | nul
   const projectorOpen = useProjectorStore((s) => s.isOpen)
 
   const [activeRoundIdx, setActiveRoundIdx] = useState(0)
+  const [exportBusy, setExportBusy] = useState(false)
+  const [exportNotice, setExportNotice] = useState<string | null>(null)
+  const [exportError, setExportError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
@@ -76,6 +79,20 @@ export default function ScoreSheet({ quiz }: ScoreSheetProps): JSX.Element | nul
       theme: quiz.theme,
       quizId: quiz.id
     })
+  }
+
+  const exportXlsx = async (): Promise<void> => {
+    setExportBusy(true)
+    setExportError(null)
+    setExportNotice(null)
+    try {
+      const r = await window.api.results.exportXlsx(quiz, scores)
+      if (r) setExportNotice(`Сохранено: ${r.path} (${formatBytes(r.bytes)})`)
+    } catch (err) {
+      setExportError(`Не удалось выгрузить: ${(err as Error).message}`)
+    } finally {
+      setExportBusy(false)
+    }
   }
 
   return createPortal(
@@ -135,9 +152,44 @@ export default function ScoreSheet({ quiz }: ScoreSheetProps): JSX.Element | nul
           )}
         </div>
 
+        {(exportNotice || exportError) && (
+          <div
+            className={`shrink-0 border-t px-6 py-2 text-xs ${
+              exportError
+                ? 'border-red-800/40 bg-red-900/20 text-red-200'
+                : 'border-emerald-800/40 bg-emerald-900/15 text-emerald-200'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span className="break-all">{exportError ?? exportNotice}</span>
+              <button
+                onClick={() => {
+                  setExportError(null)
+                  setExportNotice(null)
+                }}
+                className="shrink-0 opacity-70 hover:opacity-100"
+                aria-label="Скрыть"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-neutral-800 px-6 py-4">
-          <div className="text-xs text-neutral-500">
-            {projectorOpen ? 'Проектор подключён' : 'Проектор закрыт — кнопки показа недоступны'}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={exportXlsx}
+              disabled={exportBusy || quiz.teams.length === 0}
+              title="Выгрузить итоговую таблицу в .xlsx"
+              className="flex items-center gap-1.5 rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 transition hover:enabled:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Download size={14} />
+              {exportBusy ? 'Сохраняем…' : 'Скачать Excel'}
+            </button>
+            <span className="text-xs text-neutral-500">
+              {projectorOpen ? 'Проектор подключён' : 'Проектор закрыт — кнопки показа недоступны'}
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <PushButton
@@ -401,4 +453,11 @@ function EmptyState({ message }: { message: string }): JSX.Element {
       {message}
     </div>
   )
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} Б`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} ГБ`
 }

@@ -2,9 +2,10 @@ import { ipcMain } from 'electron'
 import type { Session } from '../shared/session'
 import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
-import type { MediaAction, MediaKind, Quiz } from '../shared/types'
+import type { LiveScores, MediaAction, MediaKind, Quiz } from '../shared/types'
 import { pickMedia, saveMedia } from './media'
 import { exportQuiz, importQuiz } from './pack'
+import { exportResultsXlsx } from './results'
 import {
   closeProjector,
   getCurrentPayload,
@@ -54,6 +55,11 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.ProjectorMediaControl, async (_event, action: MediaAction) => {
     sendMediaCommand(action)
   })
+
+  ipcMain.handle(
+    Channels.ResultsExportXlsx,
+    async (_event, quiz: Quiz, scores: LiveScores) => exportResultsXlsx(quiz, scores)
+  )
 
   ipcMain.handle(Channels.SessionSave, async (_event, session: Session) => saveSession(session))
   ipcMain.handle(Channels.SessionLoad, async (_event, quizId: string) => loadSession(quizId))

@@ -2,7 +2,14 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type { Session } from '../shared/session'
 import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
-import type { MediaAction, MediaKind, Quiz, QuizMasterApi, Unsubscribe } from '../shared/types'
+import type {
+  LiveScores,
+  MediaAction,
+  MediaKind,
+  Quiz,
+  QuizMasterApi,
+  Unsubscribe
+} from '../shared/types'
 
 const api: QuizMasterApi = {
   quiz: {
@@ -57,6 +64,10 @@ const api: QuizMasterApi = {
     save: (session: Session) => ipcRenderer.invoke(Channels.SessionSave, session),
     load: (quizId: string) => ipcRenderer.invoke(Channels.SessionLoad, quizId),
     delete: (quizId: string) => ipcRenderer.invoke(Channels.SessionDelete, quizId)
+  },
+  results: {
+    exportXlsx: (quiz: Quiz, scores: LiveScores) =>
+      ipcRenderer.invoke(Channels.ResultsExportXlsx, quiz, scores)
   }
 }
 

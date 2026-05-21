@@ -59,6 +59,42 @@ export function totalScore(team: Team): number {
   return Object.values(team.scores).reduce((sum, v) => sum + v, 0)
 }
 
+export interface RankedTeam {
+  team: Team
+  score: number
+  /**
+   * 1-based standard competition ranking ("1224"): tied teams share the same
+   * rank and the next rank is offset by the size of the tie group.
+   * Example: scores [10, 10, 10, 8, 8, 5] → ranks [1, 1, 1, 4, 4, 6].
+   */
+  rank: number
+}
+
+/** Rank teams by total score with ties at the same rank. */
+export function rankTeams(teams: Team[]): RankedTeam[] {
+  return rankByScore(teams, (t) => totalScore(t))
+}
+
+/** Rank teams by their score within a single round, with ties. */
+export function rankTeamsByRound(teams: Team[], round: Round): RankedTeam[] {
+  return rankByScore(teams, (t) => roundScore(t, round))
+}
+
+function rankByScore(teams: Team[], scoreFn: (t: Team) => number): RankedTeam[] {
+  const withScores = teams.map((t) => ({ team: t, score: scoreFn(t) }))
+  withScores.sort((a, b) => b.score - a.score)
+  const out: RankedTeam[] = []
+  let prevScore = Number.POSITIVE_INFINITY
+  let prevRank = 0
+  withScores.forEach((row, idx) => {
+    const rank = row.score === prevScore ? prevRank : idx + 1
+    out.push({ team: row.team, score: row.score, rank })
+    prevScore = row.score
+    prevRank = rank
+  })
+  return out
+}
+
 /** Payload sent from the host renderer to the projector window. */
 export interface ProjectorPayload {
   slide: Slide

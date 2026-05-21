@@ -1,6 +1,8 @@
 import type { Round, Team, Theme } from '../../../shared/types'
-import { roundScore } from '../../../shared/slides'
+import { rankTeamsByRound } from '../../../shared/slides'
 import SlideFrame, { AccentBadge } from './SlideFrame'
+
+const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
 interface RoundRepeatSlideProps {
   round: Round
@@ -79,9 +81,7 @@ interface RoundEndSlideProps {
 }
 
 export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.Element {
-  const ranked = [...teams]
-    .map((t) => ({ team: t, score: roundScore(t, round) }))
-    .sort((a, b) => b.score - a.score)
+  const ranked = rankTeamsByRound(teams, round)
 
   return (
     <SlideFrame theme={theme} accent={round.color}>
@@ -103,28 +103,39 @@ export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.
           className="mt-auto flex flex-col"
           style={{ gap: '1.5cqi', fontSize: '3.5cqi' }}
         >
-          {ranked.map((row, i) => (
-            <li
-              key={row.team.id}
-              className="flex items-center"
-              style={{
-                gap: '2cqi',
-                padding: '1.5cqi 2cqi',
-                borderRadius: '1.5cqi',
-                background: i === 0 ? `${round.color}33` : 'rgba(0,0,0,0.04)'
-              }}
-            >
-              <span style={{ width: '4cqi', fontWeight: 700, opacity: 0.6 }}>
-                {i + 1}.
-              </span>
-              <span
-                className="inline-block shrink-0 rounded-full"
-                style={{ width: '2.5cqi', height: '2.5cqi', background: row.team.color ?? '#888' }}
-              />
-              <span className="flex-1 truncate">{row.team.name}</span>
-              <span style={{ fontWeight: 700, color: round.color }}>+{row.score}</span>
-            </li>
-          ))}
+          {ranked.map((row) => {
+            const medal = MEDALS[row.rank]
+            return (
+              <li
+                key={row.team.id}
+                className="flex items-center"
+                style={{
+                  gap: '2cqi',
+                  padding: '1.5cqi 2cqi',
+                  borderRadius: '1.5cqi',
+                  background: row.rank === 1 ? `${round.color}33` : 'rgba(0,0,0,0.04)'
+                }}
+              >
+                <span
+                  style={{
+                    width: '4cqi',
+                    textAlign: 'center',
+                    fontWeight: 700,
+                    opacity: medal ? 1 : 0.6,
+                    fontSize: medal ? '3.5cqi' : 'inherit'
+                  }}
+                >
+                  {medal ?? `${row.rank}.`}
+                </span>
+                <span
+                  className="inline-block shrink-0 rounded-full"
+                  style={{ width: '2.5cqi', height: '2.5cqi', background: row.team.color ?? '#888' }}
+                />
+                <span className="flex-1 truncate">{row.team.name}</span>
+                <span style={{ fontWeight: 700, color: round.color }}>+{row.score}</span>
+              </li>
+            )
+          })}
         </ul>
       )}
     </SlideFrame>
