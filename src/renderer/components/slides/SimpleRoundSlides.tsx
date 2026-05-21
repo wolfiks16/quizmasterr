@@ -1,6 +1,7 @@
 import type { Round, Team, Theme } from '../../../shared/types'
 import { rankTeamsByRound } from '../../../shared/slides'
 import SlideFrame, { AccentBadge } from './SlideFrame'
+import { rowLayoutForCount } from './slideLayout'
 
 const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
@@ -82,12 +83,13 @@ interface RoundEndSlideProps {
 
 export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.Element {
   const ranked = rankTeamsByRound(teams, round)
+  const layout = rowLayoutForCount(ranked.length)
 
   return (
     <SlideFrame theme={theme} accent={round.color}>
-      <div className="flex flex-col" style={{ gap: '2cqi' }}>
+      <div className="flex flex-col" style={{ gap: '1.5cqi' }}>
         <AccentBadge accent={round.color}>Раунд {round.num} — итоги</AccentBadge>
-        <h2 style={{ fontSize: '6cqi', fontWeight: 700, lineHeight: 1.05 }}>
+        <h2 style={{ fontSize: '5cqi', fontWeight: 700, lineHeight: 1.05 }}>
           {round.title || `Раунд ${round.num}`}
         </h2>
       </div>
@@ -101,7 +103,7 @@ export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.
       ) : (
         <ul
           className="mt-auto flex flex-col"
-          style={{ gap: '1.5cqi', fontSize: '3.5cqi' }}
+          style={{ gap: layout.rowGap, fontSize: layout.rowFs }}
         >
           {ranked.map((row) => {
             const medal = MEDALS[row.rank]
@@ -111,25 +113,29 @@ export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.
                 className="flex items-center"
                 style={{
                   gap: '2cqi',
-                  padding: '1.5cqi 2cqi',
-                  borderRadius: '1.5cqi',
+                  padding: `${layout.rowPadY} ${layout.rowPadX}`,
+                  borderRadius: layout.borderRadius,
                   background: row.rank === 1 ? `${round.color}33` : 'rgba(0,0,0,0.04)'
                 }}
               >
                 <span
                   style={{
-                    width: '4cqi',
+                    width: layout.rankWidth,
                     textAlign: 'center',
                     fontWeight: 700,
                     opacity: medal ? 1 : 0.6,
-                    fontSize: medal ? '3.5cqi' : 'inherit'
+                    fontSize: medal ? layout.rankFs : 'inherit'
                   }}
                 >
                   {medal ?? `${row.rank}.`}
                 </span>
                 <span
                   className="inline-block shrink-0 rounded-full"
-                  style={{ width: '2.5cqi', height: '2.5cqi', background: row.team.color ?? '#888' }}
+                  style={{
+                    width: layout.dotSize,
+                    height: layout.dotSize,
+                    background: row.team.color ?? '#888'
+                  }}
                 />
                 <span className="flex-1 truncate">{row.team.name}</span>
                 <span style={{ fontWeight: 700, color: round.color }}>+{row.score}</span>

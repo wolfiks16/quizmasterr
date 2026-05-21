@@ -63,9 +63,9 @@ export interface RankedTeam {
   team: Team
   score: number
   /**
-   * 1-based standard competition ranking ("1224"): tied teams share the same
-   * rank and the next rank is offset by the size of the tie group.
-   * Example: scores [10, 10, 10, 8, 8, 5] → ranks [1, 1, 1, 4, 4, 6].
+   * 1-based dense ranking ("1223"): tied teams share the same rank and the
+   * next distinct score gets rank + 1 — no gaps in the sequence.
+   * Example: scores [10, 10, 10, 8, 8, 5] → ranks [1, 1, 1, 2, 2, 3].
    */
   rank: number
 }
@@ -85,13 +85,12 @@ function rankByScore(teams: Team[], scoreFn: (t: Team) => number): RankedTeam[] 
   withScores.sort((a, b) => b.score - a.score)
   const out: RankedTeam[] = []
   let prevScore = Number.POSITIVE_INFINITY
-  let prevRank = 0
-  withScores.forEach((row, idx) => {
-    const rank = row.score === prevScore ? prevRank : idx + 1
+  let rank = 0
+  for (const row of withScores) {
+    if (row.score !== prevScore) rank += 1
     out.push({ team: row.team, score: row.score, rank })
     prevScore = row.score
-    prevRank = rank
-  })
+  }
   return out
 }
 
