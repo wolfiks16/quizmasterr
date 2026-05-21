@@ -2,12 +2,13 @@ import { BrowserWindow, screen, webContents } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ProjectorPayload } from '../shared/slides'
-import { Channels, type MediaAction } from '../shared/types'
+import { Channels, type MediaAction, type ProjectorTimerState } from '../shared/types'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
 let projectorWindow: BrowserWindow | null = null
 let lastPayload: ProjectorPayload | null = null
+let lastTimerState: ProjectorTimerState | null = null
 
 export function isProjectorOpen(): boolean {
   return projectorWindow !== null && !projectorWindow.isDestroyed()
@@ -15,6 +16,10 @@ export function isProjectorOpen(): boolean {
 
 export function getCurrentPayload(): ProjectorPayload | null {
   return lastPayload
+}
+
+export function getCurrentTimerState(): ProjectorTimerState | null {
+  return lastTimerState
 }
 
 export async function openProjector(): Promise<void> {
@@ -80,6 +85,16 @@ export function sendToProjector(payload: ProjectorPayload): void {
 export function sendMediaCommand(action: MediaAction): void {
   if (!isProjectorOpen()) return
   projectorWindow?.webContents.send(Channels.ProjectorMediaEvent, action)
+}
+
+export function sendTimerState(state: ProjectorTimerState): void {
+  lastTimerState = state
+  if (!isProjectorOpen()) return
+  projectorWindow?.webContents.send(Channels.ProjectorTimerEvent, state)
+}
+
+export function replayTimerStateTo(wc: Electron.WebContents): void {
+  if (lastTimerState) wc.send(Channels.ProjectorTimerEvent, lastTimerState)
 }
 
 function pickTargetDisplay(): Electron.Display {

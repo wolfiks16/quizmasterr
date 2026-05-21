@@ -6,6 +6,7 @@ import type {
   LiveScores,
   MediaAction,
   MediaKind,
+  ProjectorTimerState,
   Quiz,
   QuizMasterApi,
   Unsubscribe
@@ -57,6 +58,19 @@ const api: QuizMasterApi = {
       ipcRenderer.on(Channels.ProjectorMediaEvent, handler)
       return () => {
         ipcRenderer.off(Channels.ProjectorMediaEvent, handler)
+      }
+    },
+    sendTimer: (state: ProjectorTimerState) =>
+      ipcRenderer.invoke(Channels.ProjectorSendTimer, state),
+    getTimer: () => ipcRenderer.invoke(Channels.ProjectorGetTimer),
+    onTimerChange: (cb: (state: ProjectorTimerState | null) => void): Unsubscribe => {
+      const handler = (
+        _: Electron.IpcRendererEvent,
+        state: ProjectorTimerState | null
+      ): void => cb(state)
+      ipcRenderer.on(Channels.ProjectorTimerEvent, handler)
+      return () => {
+        ipcRenderer.off(Channels.ProjectorTimerEvent, handler)
       }
     }
   },

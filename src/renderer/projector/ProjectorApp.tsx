@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ProjectorPayload } from '../../shared/slides'
 import SlideRenderer from '../components/slides/SlideRenderer'
+import TimerOverlay from './TimerOverlay'
 
 export default function ProjectorApp(): JSX.Element {
   const [payload, setPayload] = useState<ProjectorPayload | null>(null)
@@ -72,12 +73,27 @@ export default function ProjectorApp(): JSX.Element {
 
   return (
     <div ref={stageRef} className="flex h-screen w-screen items-center justify-center bg-black">
-      <div className="h-full w-full">
+      {/*
+       * Wrapper sizes itself as the largest 16:9 box that fits in the
+       * window (letterboxes on non-16:9 displays). containerType:inline-size
+       * gives the TimerOverlay a cqi context that matches the slide's
+       * actual visible bounds — so the overlay sits at the slide's corner,
+       * not the window's corner.
+       */}
+      <div
+        className="relative"
+        style={{
+          aspectRatio: '16 / 9',
+          width: 'min(100vw, calc(100vh * 16 / 9))',
+          containerType: 'inline-size'
+        }}
+      >
         <SlideRenderer
           slide={payload.slide}
           theme={payload.theme}
           quizId={payload.quizId}
         />
+        <TimerOverlay />
       </div>
     </div>
   )

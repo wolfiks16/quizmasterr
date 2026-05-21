@@ -115,18 +115,45 @@ export const Channels = {
   ProjectorGetCurrent: 'projector:get-current',
   ProjectorNotifyReady: 'projector:notify-ready',
   ProjectorMediaControl: 'projector:media-control',
+  ProjectorSendTimer: 'projector:send-timer',
+  ProjectorGetTimer: 'projector:get-timer',
   /** Main → renderer broadcast: projector window opened/closed. */
   ProjectorStatusEvent: 'projector:status',
   /** Main → projector renderer broadcast: new slide payload. */
   ProjectorUpdateEvent: 'projector:update',
   /** Main → projector renderer broadcast: play/pause/stop media on current slide. */
   ProjectorMediaEvent: 'projector:media',
+  /** Main → projector renderer broadcast: timer state changed (start/pause/reset). */
+  ProjectorTimerEvent: 'projector:timer',
   SessionSave: 'session:save',
   SessionLoad: 'session:load',
   SessionDelete: 'session:delete'
 } as const
 
 export type MediaAction = 'play' | 'pause' | 'stop'
+
+/**
+ * Timer state pushed from host → projector. The projector window ticks its
+ * own display from the wall clock, so the host only sends snapshots when
+ * something meaningful changes (start, pause, reset, duration change).
+ *
+ *   running=true  → projector counts down from `deadlineAt`
+ *   running=false → projector freezes display at `remaining`
+ *   total=0       → projector hides the overlay entirely
+ */
+export interface ProjectorTimerState {
+  /** User-selected duration in seconds. 0 means no timer set; hide overlay. */
+  total: number
+  /** Frozen remaining seconds — used when running=false. */
+  remaining: number
+  running: boolean
+  /**
+   * Wall-clock ms (Date.now()) at which the timer reaches zero.
+   * Null when not running. Both windows share the same V8 clock so no
+   * server-time negotiation is needed.
+   */
+  deadlineAt: number | null
+}
 
 export type MediaKind = 'image' | 'audio' | 'video'
 
@@ -207,12 +234,18 @@ export interface QuizMasterApi {
     notifyReady: () => Promise<void>
     /** Remote-control the audio/video element on the projector slide. */
     mediaControl: (action: MediaAction) => Promise<void>
+    /** Host renderer: push fresh timer state to the projector. */
+    sendTimer: (state: ProjectorTimerState) => Promise<void>
+    /** Projector renderer: ask main for the last timer state after mount. */
+    getTimer: () => Promise<ProjectorTimerState | null>
     /** Host renderer: subscribe to projector open/close state. */
     onStatusChange: (cb: (isOpen: boolean) => void) => Unsubscribe
     /** Projector renderer: subscribe to new slide payloads. */
     onUpdate: (cb: (payload: ProjectorPayload | null) => void) => Unsubscribe
     /** Projector renderer: subscribe to media-control commands. */
     onMediaCommand: (cb: (action: MediaAction) => void) => Unsubscribe
+    /** Projector renderer: subscribe to timer-state updates. */
+    onTimerChange: (cb: (state: ProjectorTimerState | null) => void) => Unsubscribe
   }
   session: {
     save: (session: Session) => Promise<void>

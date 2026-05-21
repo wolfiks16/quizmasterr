@@ -2,16 +2,25 @@ import { ipcMain } from 'electron'
 import type { Session } from '../shared/session'
 import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
-import type { LiveScores, MediaAction, MediaKind, Quiz } from '../shared/types'
+import type {
+  LiveScores,
+  MediaAction,
+  MediaKind,
+  ProjectorTimerState,
+  Quiz
+} from '../shared/types'
 import { pickMedia, saveMedia } from './media'
 import { exportQuiz, importQuiz } from './pack'
 import { exportResultsXlsx } from './results'
 import {
   closeProjector,
   getCurrentPayload,
+  getCurrentTimerState,
   isProjectorOpen,
   openProjector,
+  replayTimerStateTo,
   sendMediaCommand,
+  sendTimerState,
   sendToProjector
 } from './projector'
 import { deleteSession, loadSession, saveSession } from './sessions'
@@ -46,15 +55,21 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.ProjectorGetCurrent, async () => getCurrentPayload())
   ipcMain.handle(Channels.ProjectorNotifyReady, async (event) => {
     // When the projector renderer says it has mounted, replay the last
-    // payload so it doesn't start blank.
+    // payload (and timer state) so it doesn't start blank.
     const payload = getCurrentPayload()
     if (payload) {
       event.sender.send(Channels.ProjectorUpdateEvent, payload)
     }
+    replayTimerStateTo(event.sender)
   })
   ipcMain.handle(Channels.ProjectorMediaControl, async (_event, action: MediaAction) => {
     sendMediaCommand(action)
   })
+  ipcMain.handle(
+    Channels.ProjectorSendTimer,
+    async (_event, state: ProjectorTimerState) => sendTimerState(state)
+  )
+  ipcMain.handle(Channels.ProjectorGetTimer, async () => getCurrentTimerState())
 
   ipcMain.handle(
     Channels.ResultsExportXlsx,
