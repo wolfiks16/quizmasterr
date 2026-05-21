@@ -109,7 +109,7 @@ export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.
         </div>
       ) : (
         <ul
-          className="flex flex-1 min-h-0 flex-col justify-center"
+          className="flex flex-1 min-h-0 flex-col justify-start"
           style={{ gap: layout.rowGap, fontSize: layout.rowFs }}
         >
           {ranked.map((row) => {

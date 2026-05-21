@@ -25,12 +25,19 @@ export interface RowLayout {
   borderRadius: string
 }
 
+/**
+ * Row footprint = rowFs × LINE_HEIGHT (1.2) + 2 × rowPadY. Tiers below are
+ * sized so `count × footprint + (count - 1) × gap` fits in the worst-case
+ * list area (~34cqi, on RoundEndSlide which has the tallest header). The
+ * LeaderboardSlide has a shorter header and so always has extra slack.
+ */
 export function rowLayoutForCount(count: number): RowLayout {
   if (count <= 4) {
+    // 4 × (3.6 × 1.2 + 2) + 3 × 1 = 28.3cqi
     return {
       rowFs: '3.6cqi',
-      rowGap: '1.2cqi',
-      rowPadY: '1.2cqi',
+      rowGap: '1cqi',
+      rowPadY: '1cqi',
       rowPadX: '2cqi',
       rankFs: '3.6cqi',
       rankWidth: '5cqi',
@@ -39,53 +46,68 @@ export function rowLayoutForCount(count: number): RowLayout {
     }
   }
   if (count <= 6) {
+    // 6 × (2.8 × 1.2 + 1.2) + 5 × 0.5 = 30.4cqi
     return {
-      rowFs: '3cqi',
-      rowGap: '0.8cqi',
-      rowPadY: '0.9cqi',
-      rowPadX: '1.8cqi',
-      rankFs: '3cqi',
-      rankWidth: '4.4cqi',
+      rowFs: '2.8cqi',
+      rowGap: '0.5cqi',
+      rowPadY: '0.6cqi',
+      rowPadX: '1.6cqi',
+      rankFs: '2.8cqi',
+      rankWidth: '4cqi',
       dotSize: '2cqi',
-      borderRadius: '1.2cqi'
+      borderRadius: '1.1cqi'
     }
   }
   if (count <= 8) {
-    // Sized so 8 rows comfortably fit ~38cqi of list space:
-    //   8 × (2.6 × 1.2 + 1.2) + 7 × 0.5 = 35.7cqi
+    // 8 × (2.2 × 1.2 + 0.8) + 7 × 0.35 = 30.1cqi
     return {
-      rowFs: '2.6cqi',
-      rowGap: '0.5cqi',
-      rowPadY: '0.6cqi',
-      rowPadX: '1.4cqi',
-      rankFs: '2.7cqi',
-      rankWidth: '3.8cqi',
-      dotSize: '1.7cqi',
-      borderRadius: '1cqi'
+      rowFs: '2.2cqi',
+      rowGap: '0.35cqi',
+      rowPadY: '0.4cqi',
+      rowPadX: '1.3cqi',
+      rankFs: '2.4cqi',
+      rankWidth: '3.4cqi',
+      dotSize: '1.6cqi',
+      borderRadius: '0.9cqi'
     }
   }
   if (count <= 12) {
+    // 12 × (1.7 × 1.2 + 0.6) + 11 × 0.2 = 33.4cqi
     return {
-      rowFs: '2cqi',
-      rowGap: '0.3cqi',
-      rowPadY: '0.4cqi',
-      rowPadX: '1.2cqi',
-      rankFs: '2.2cqi',
-      rankWidth: '3.2cqi',
-      dotSize: '1.4cqi',
-      borderRadius: '0.8cqi'
+      rowFs: '1.7cqi',
+      rowGap: '0.2cqi',
+      rowPadY: '0.3cqi',
+      rowPadX: '1.1cqi',
+      rankFs: '1.9cqi',
+      rankWidth: '2.8cqi',
+      dotSize: '1.3cqi',
+      borderRadius: '0.7cqi'
     }
   }
-  // 13+ — rare on the round-end slide (the leaderboard paginates at 8)
+  if (count <= 16) {
+    // 16 × (1.3 × 1.2 + 0.5) + 15 × 0.15 = 35.2cqi (borderline)
+    return {
+      rowFs: '1.3cqi',
+      rowGap: '0.15cqi',
+      rowPadY: '0.25cqi',
+      rowPadX: '0.9cqi',
+      rankFs: '1.5cqi',
+      rankWidth: '2.4cqi',
+      dotSize: '1.1cqi',
+      borderRadius: '0.6cqi'
+    }
+  }
+  // 17+ — rare; the leaderboard paginates at 8, so this only matters for
+  // round-end with very large team counts.
   return {
-    rowFs: '1.6cqi',
-    rowGap: '0.2cqi',
-    rowPadY: '0.3cqi',
-    rowPadX: '1cqi',
-    rankFs: '1.8cqi',
-    rankWidth: '2.6cqi',
-    dotSize: '1.2cqi',
-    borderRadius: '0.6cqi'
+    rowFs: '1.05cqi',
+    rowGap: '0.1cqi',
+    rowPadY: '0.2cqi',
+    rowPadX: '0.7cqi',
+    rankFs: '1.2cqi',
+    rankWidth: '2cqi',
+    dotSize: '0.9cqi',
+    borderRadius: '0.4cqi'
   }
 }
 
