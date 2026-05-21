@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { Slide } from '../../shared/slides'
 import type { Quiz } from '../../shared/types'
+import { teamsWithLiveScores } from '../lib/hostScores'
 import { useHostStore } from '../store/hostStore'
 import { useProjectorStore } from '../store/projectorStore'
 
@@ -11,13 +12,15 @@ import { useProjectorStore } from '../store/projectorStore'
  *   T          start/pause timer
  *   R          reset timer
  *   M          play/pause projector media (toggles between play and pause)
- *   L          push leaderboard onto projector
+ *   L          push total-score leaderboard onto projector
+ *   F          push final / winner slide onto projector
+ *   S          open / close the score-sheet modal
  *
  * Shortcuts are suppressed when an input/textarea/contenteditable has focus
  * so the host can type scores and team names freely.
  */
 export function useHostHotkeys(quiz: Quiz | null, currentSlide: Slide | null): void {
-  const { next, prev, toggleTimer, resetTimer } = useHostStore()
+  const { next, prev, toggleTimer, resetTimer, toggleScoreSheet } = useHostStore()
   const projectorOpen = useProjectorStore((s) => s.isOpen)
 
   useEffect(() => {
@@ -63,16 +66,41 @@ export function useHostHotkeys(quiz: Quiz | null, currentSlide: Slide | null): v
           e.preventDefault()
           if (!projectorOpen) return
           void window.api.projector.send({
-            slide: { kind: 'leaderboard', teams: quiz.teams },
+            slide: {
+              kind: 'leaderboard',
+              teams: teamsWithLiveScores(quiz.teams, useHostStore.getState().scores)
+            },
             theme: quiz.theme,
             quizId: quiz.id
           })
+          break
+        case 'f':
+        case 'F':
+        case 'а':
+        case 'А':
+          e.preventDefault()
+          if (!projectorOpen) return
+          void window.api.projector.send({
+            slide: {
+              kind: 'final',
+              teams: teamsWithLiveScores(quiz.teams, useHostStore.getState().scores)
+            },
+            theme: quiz.theme,
+            quizId: quiz.id
+          })
+          break
+        case 's':
+        case 'S':
+        case 'ы':
+        case 'Ы':
+          e.preventDefault()
+          toggleScoreSheet()
           break
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [quiz, currentSlide, next, prev, toggleTimer, resetTimer, projectorOpen])
+  }, [quiz, currentSlide, next, prev, toggleTimer, resetTimer, toggleScoreSheet, projectorOpen])
 }
 
 // The projector renderer treats play / pause symmetrically — sending "play"

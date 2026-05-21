@@ -15,6 +15,8 @@ interface HostState {
   startedAt: string
   saveStatus: SaveStatus
   loadError: string | null
+  /** Modal score-sheet visibility (UI-only — not persisted to session). */
+  scoreSheetOpen: boolean
 
   load: (quiz: Quiz, restore?: Session | null) => void
   reset: () => void
@@ -34,6 +36,11 @@ interface HostState {
   awardPoints: (teamId: string, questionId: string, points: number) => void
   /** Toggle the per-question score between 0 and `points`. */
   toggleCorrect: (teamId: string, questionId: string, points: number) => void
+
+  // Score sheet modal
+  openScoreSheet: () => void
+  closeScoreSheet: () => void
+  toggleScoreSheet: () => void
 
   // Save status (driven by the autosave hook)
   markDirty: () => void
@@ -59,6 +66,7 @@ export const useHostStore = create<HostState>((set, get) => ({
   startedAt: new Date().toISOString(),
   saveStatus: 'idle',
   loadError: null,
+  scoreSheetOpen: false,
 
   load: (quiz, restore) => {
     const slides = expandQuizToSlides(quiz)
@@ -96,7 +104,8 @@ export const useHostStore = create<HostState>((set, get) => ({
       scores: {},
       timer: emptyTimer(),
       saveStatus: 'idle',
-      loadError: null
+      loadError: null,
+      scoreSheetOpen: false
     }),
 
   goto: (index) => {
@@ -167,6 +176,10 @@ export const useHostStore = create<HostState>((set, get) => ({
         saveStatus: 'dirty'
       }
     }),
+
+  openScoreSheet: () => set({ scoreSheetOpen: true }),
+  closeScoreSheet: () => set({ scoreSheetOpen: false }),
+  toggleScoreSheet: () => set((state) => ({ scoreSheetOpen: !state.scoreSheetOpen })),
 
   markDirty: () => set({ saveStatus: 'dirty' }),
   markSaving: () => set({ saveStatus: 'saving' }),

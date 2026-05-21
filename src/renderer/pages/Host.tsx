@@ -1,6 +1,7 @@
-import { AlertCircle, ArrowLeft, Check, Loader2, Monitor, MonitorOff } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Check, Loader2, Monitor, MonitorOff, Table } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Session } from '../../shared/session'
+import ScoreSheet from '../components/host/ScoreSheet'
 import SlidePlanColumn from '../components/host/SlidePlanColumn'
 import SlideStage from '../components/host/SlideStage'
 import TeamsPanel from '../components/host/TeamsPanel'
@@ -24,7 +25,8 @@ export default function Host(): JSX.Element {
     reset,
     goto,
     next,
-    prev
+    prev,
+    openScoreSheet
   } = useHostStore()
   const projectorOpen = useProjectorStore((s) => s.isOpen)
 
@@ -131,6 +133,15 @@ export default function Host(): JSX.Element {
         <div className="flex items-center gap-3">
           <SaveStatusBadge status={saveStatus} />
           <button
+            onClick={openScoreSheet}
+            disabled={!quiz}
+            title="S · Открыть табло счёта"
+            className="flex items-center gap-2 rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 transition hover:enabled:bg-neutral-800 disabled:opacity-40"
+          >
+            <Table size={14} /> Табло
+            <kbd className="rounded bg-neutral-800 px-1 py-0.5 text-[10px] text-neutral-400">S</kbd>
+          </button>
+          <button
             onClick={toggleProjector}
             className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition ${
               projectorOpen
@@ -168,9 +179,11 @@ export default function Host(): JSX.Element {
         </main>
 
         <aside className="w-[320px] shrink-0 border-l border-neutral-800 bg-neutral-950/50">
-          {currentSlide && <TeamsPanel quiz={quiz} slide={currentSlide} />}
+          <TeamsPanel quiz={quiz} />
         </aside>
       </div>
+
+      <ScoreSheet quiz={quiz} />
 
       <ConfirmDialog
         open={pendingRestore !== null}
