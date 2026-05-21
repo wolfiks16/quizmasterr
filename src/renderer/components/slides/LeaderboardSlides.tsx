@@ -3,6 +3,7 @@ import type { Team, Theme } from '../../../shared/types'
 import SlideFrame, { AccentBadge } from './SlideFrame'
 import {
   finalHeroLayout,
+  LINE_HEIGHT,
   rowLayoutForCount,
   type FinalHeroLayout,
   type RowLayout
@@ -33,32 +34,26 @@ export function LeaderboardSlide({
 
   return (
     <SlideFrame theme={theme}>
-      <div className="flex items-start justify-between" style={{ gap: '2cqi' }}>
+      <div
+        className="flex shrink-0 items-center justify-between"
+        style={{ gap: '2cqi', marginBottom: '1.5cqi' }}
+      >
         <AccentBadge accent={theme.accentColor}>Лидерборд</AccentBadge>
         {totalPages > 1 && (
           <div
             style={{
-              fontSize: '2.4cqi',
+              fontSize: '2cqi',
               opacity: 0.55,
-              padding: '0.6cqi 1.4cqi',
+              padding: '0.5cqi 1.2cqi',
               borderRadius: '999px',
-              border: '0.15cqi solid currentColor'
+              border: '0.15cqi solid currentColor',
+              lineHeight: 1
             }}
           >
             Страница {safePage + 1} из {totalPages}
           </div>
         )}
       </div>
-      <h2
-        style={{
-          fontSize: '6cqi',
-          fontWeight: 700,
-          marginTop: '1cqi',
-          marginBottom: '1.5cqi'
-        }}
-      >
-        Текущий счёт
-      </h2>
       {ranked.length === 0 ? (
         <div
           className="flex flex-1 items-center justify-center"
@@ -68,7 +63,7 @@ export function LeaderboardSlide({
         </div>
       ) : (
         <ul
-          className="mt-auto flex flex-col"
+          className="flex flex-1 min-h-0 flex-col justify-center"
           style={{ gap: layout.rowGap, fontSize: layout.rowFs }}
         >
           {slice.map((row) => (
@@ -102,7 +97,7 @@ export function FinalSlide({ teams, theme }: FinalSlideProps): JSX.Element {
   const ranked = rankTeams(teams)
   const winners = ranked.filter((r) => r.rank === 1)
   const multiWinner = winners.length > 1
-  const hero = finalHeroLayout(winners.length, 0)
+  const hero = finalHeroLayout(winners.length)
 
   return (
     <SlideFrame theme={theme}>
@@ -222,7 +217,8 @@ function TeamRow({ rank, name, score, color, accent, layout }: TeamRowProps): JS
         gap: '2cqi',
         padding: `${layout.rowPadY} ${layout.rowPadX}`,
         borderRadius: layout.borderRadius,
-        background: rank === 1 ? `${accent}26` : 'rgba(0,0,0,0.04)'
+        background: rank === 1 ? `${accent}26` : 'rgba(0,0,0,0.04)',
+        lineHeight: LINE_HEIGHT
       }}
     >
       <span
@@ -230,7 +226,8 @@ function TeamRow({ rank, name, score, color, accent, layout }: TeamRowProps): JS
           width: layout.rankWidth,
           textAlign: 'center',
           fontSize: medal ? layout.rankFs : 'inherit',
-          opacity: medal ? 1 : 0.6
+          opacity: medal ? 1 : 0.6,
+          lineHeight: 1
         }}
       >
         {medal ?? `${rank}.`}

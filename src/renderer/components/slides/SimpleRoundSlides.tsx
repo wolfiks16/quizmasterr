@@ -1,7 +1,7 @@
 import type { Round, Team, Theme } from '../../../shared/types'
 import { rankTeamsByRound } from '../../../shared/slides'
 import SlideFrame, { AccentBadge } from './SlideFrame'
-import { rowLayoutForCount } from './slideLayout'
+import { LINE_HEIGHT, rowLayoutForCount } from './slideLayout'
 
 const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
@@ -87,9 +87,16 @@ export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.
 
   return (
     <SlideFrame theme={theme} accent={round.color}>
-      <div className="flex flex-col" style={{ gap: '1.5cqi' }}>
+      <div className="shrink-0" style={{ marginBottom: '1.5cqi' }}>
         <AccentBadge accent={round.color}>Раунд {round.num} — итоги</AccentBadge>
-        <h2 style={{ fontSize: '5cqi', fontWeight: 700, lineHeight: 1.05 }}>
+        <h2
+          style={{
+            fontSize: '4.5cqi',
+            fontWeight: 700,
+            lineHeight: 1.05,
+            marginTop: '0.8cqi'
+          }}
+        >
           {round.title || `Раунд ${round.num}`}
         </h2>
       </div>
@@ -102,7 +109,7 @@ export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.
         </div>
       ) : (
         <ul
-          className="mt-auto flex flex-col"
+          className="flex flex-1 min-h-0 flex-col justify-center"
           style={{ gap: layout.rowGap, fontSize: layout.rowFs }}
         >
           {ranked.map((row) => {
@@ -115,7 +122,8 @@ export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.
                   gap: '2cqi',
                   padding: `${layout.rowPadY} ${layout.rowPadX}`,
                   borderRadius: layout.borderRadius,
-                  background: row.rank === 1 ? `${round.color}33` : 'rgba(0,0,0,0.04)'
+                  background: row.rank === 1 ? `${round.color}33` : 'rgba(0,0,0,0.04)',
+                  lineHeight: LINE_HEIGHT
                 }}
               >
                 <span
@@ -124,7 +132,8 @@ export function RoundEndSlide({ round, teams, theme }: RoundEndSlideProps): JSX.
                     textAlign: 'center',
                     fontWeight: 700,
                     opacity: medal ? 1 : 0.6,
-                    fontSize: medal ? layout.rankFs : 'inherit'
+                    fontSize: medal ? layout.rankFs : 'inherit',
+                    lineHeight: 1
                   }}
                 >
                   {medal ?? `${row.rank}.`}

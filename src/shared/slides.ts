@@ -18,6 +18,14 @@ export type Slide =
 /** Max teams shown on a single leaderboard slide before paging kicks in. */
 export const LEADERBOARD_PAGE_SIZE = 8
 
+/**
+ * Round-end / leaderboard / final slides are pushed manually by the host
+ * from the score sheet, so they don't appear in the auto-generated slide
+ * plan. The plan covers what the audience needs to see in fixed order:
+ * intro → rules → questions → (repeat) → collect → answers. The final
+ * "winner" slide stays at the end of the plan as a placeholder cue but
+ * the actual scoring slides are pushed on-demand.
+ */
 export function expandQuizToSlides(quiz: Quiz): Slide[] {
   const slides: Slide[] = []
   for (const round of quiz.rounds) {
@@ -31,7 +39,6 @@ export function expandQuizToSlides(quiz: Quiz): Slide[] {
     round.questions.forEach((q, i) =>
       slides.push({ kind: 'answer', round, question: q, questionIndex: i })
     )
-    slides.push({ kind: 'round-end', round, teams: quiz.teams })
   }
   slides.push({ kind: 'final', teams: quiz.teams })
   return slides
