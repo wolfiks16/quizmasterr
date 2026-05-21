@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { Slide } from '../../shared/slides'
 import type { Quiz } from '../../shared/types'
-import { teamsWithLiveScores } from '../lib/hostScores'
+import { pushFinal, pushLeaderboardCycling } from '../lib/projectorPush'
 import { useHostStore } from '../store/hostStore'
 import { useProjectorStore } from '../store/projectorStore'
 
@@ -12,7 +12,7 @@ import { useProjectorStore } from '../store/projectorStore'
  *   T          start/pause timer
  *   R          reset timer
  *   M          play/pause projector media (toggles between play and pause)
- *   L          push total-score leaderboard onto projector
+ *   L          push leaderboard onto projector (cycles pages on each press)
  *   F          push final / winner slide onto projector
  *   S          open / close the score-sheet modal
  *
@@ -65,14 +65,7 @@ export function useHostHotkeys(quiz: Quiz | null, currentSlide: Slide | null): v
         case 'Д':
           e.preventDefault()
           if (!projectorOpen) return
-          void window.api.projector.send({
-            slide: {
-              kind: 'leaderboard',
-              teams: teamsWithLiveScores(quiz.teams, useHostStore.getState().scores)
-            },
-            theme: quiz.theme,
-            quizId: quiz.id
-          })
+          pushLeaderboardCycling(quiz, useHostStore.getState().scores)
           break
         case 'f':
         case 'F':
@@ -80,14 +73,7 @@ export function useHostHotkeys(quiz: Quiz | null, currentSlide: Slide | null): v
         case 'А':
           e.preventDefault()
           if (!projectorOpen) return
-          void window.api.projector.send({
-            slide: {
-              kind: 'final',
-              teams: teamsWithLiveScores(quiz.teams, useHostStore.getState().scores)
-            },
-            theme: quiz.theme,
-            quizId: quiz.id
-          })
+          pushFinal(quiz, useHostStore.getState().scores)
           break
         case 's':
         case 'S':

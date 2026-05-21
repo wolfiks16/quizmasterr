@@ -2,7 +2,7 @@ import { Table, Trophy } from 'lucide-react'
 import type { Team } from '../../../shared/types'
 import type { Quiz } from '../../../shared/types'
 import { rankTeams } from '../../../shared/slides'
-import { teamsWithLiveScores } from '../../lib/hostScores'
+import { pushLeaderboardCycling } from '../../lib/projectorPush'
 import { useHostStore } from '../../store/hostStore'
 import { useProjectorStore } from '../../store/projectorStore'
 
@@ -23,11 +23,7 @@ export default function TeamsPanel({ quiz }: TeamsPanelProps): JSX.Element {
   const openScoreSheet = useHostStore((s) => s.openScoreSheet)
 
   const showLeaderboardOnProjector = (): void => {
-    void window.api.projector.send({
-      slide: { kind: 'leaderboard', teams: teamsWithLiveScores(quiz.teams, scores) },
-      theme: quiz.theme,
-      quizId: quiz.id
-    })
+    pushLeaderboardCycling(quiz, scores)
   }
 
   return (

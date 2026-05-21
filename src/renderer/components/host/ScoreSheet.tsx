@@ -1,8 +1,13 @@
-import { Check, ChevronLeft, ChevronRight, Download, Flag, Trophy, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Download, Flag, RotateCcw, Trophy, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { LEADERBOARD_PAGE_SIZE } from '../../../shared/slides'
 import type { Quiz, Round } from '../../../shared/types'
-import { teamsWithLiveScores } from '../../lib/hostScores'
+import {
+  pushFinal,
+  pushLeaderboardCycling,
+  pushRoundResults as pushRoundResultsHelper
+} from '../../lib/projectorPush'
 import { useHostStore } from '../../store/hostStore'
 import { useProjectorStore } from '../../store/projectorStore'
 
@@ -26,6 +31,8 @@ export default function ScoreSheet({ quiz }: ScoreSheetProps): JSX.Element | nul
   const scores = useHostStore((s) => s.scores)
   const toggleCorrect = useHostStore((s) => s.toggleCorrect)
   const awardPoints = useHostStore((s) => s.awardPoints)
+  const leaderboardPage = useHostStore((s) => s.leaderboardPage)
+  const setLeaderboardPage = useHostStore((s) => s.setLeaderboardPage)
   const projectorOpen = useProjectorStore((s) => s.isOpen)
 
   const [activeRoundIdx, setActiveRoundIdx] = useState(0)
@@ -50,35 +57,19 @@ export default function ScoreSheet({ quiz }: ScoreSheetProps): JSX.Element | nul
   const rounds = quiz.rounds
   const round = rounds[Math.min(activeRoundIdx, Math.max(0, rounds.length - 1))]
 
-  const pushRoundResults = (): void => {
+  const onPushRoundResults = (): void => {
     if (!round || !projectorOpen) return
-    void window.api.projector.send({
-      slide: {
-        kind: 'round-end',
-        round,
-        teams: teamsWithLiveScores(quiz.teams, scores)
-      },
-      theme: quiz.theme,
-      quizId: quiz.id
-    })
+    pushRoundResultsHelper(quiz, round, scores)
   }
 
-  const pushLeaderboard = (): void => {
+  const onPushLeaderboard = (): void => {
     if (!projectorOpen) return
-    void window.api.projector.send({
-      slide: { kind: 'leaderboard', teams: teamsWithLiveScores(quiz.teams, scores) },
-      theme: quiz.theme,
-      quizId: quiz.id
-    })
+    pushLeaderboardCycling(quiz, scores)
   }
 
-  const pushFinal = (): void => {
+  const onPushFinal = (): void => {
     if (!projectorOpen) return
-    void window.api.projector.send({
-      slide: { kind: 'final', teams: teamsWithLiveScores(quiz.teams, scores) },
-      theme: quiz.theme,
-      quizId: quiz.id
-    })
+    pushFinal(quiz, scores)
   }
 
   const exportXlsx = async (): Promise<void> => {
@@ -193,20 +184,20 @@ export default function ScoreSheet({ quiz }: ScoreSheetProps): JSX.Element | nul
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <PushButton
-              onClick={pushRoundResults}
+              onClick={onPushRoundResults}
               disabled={!projectorOpen || !round}
               icon={<Flag size={14} />}
               label={round ? `Показать итоги «${round.title || `Раунд ${round.num}`}»` : 'Показать итоги раунда'}
             />
-            <PushButton
-              onClick={pushLeaderboard}
+            <LeaderboardPushControls
+              page={leaderboardPage}
+              teamCount={quiz.teams.length}
               disabled={!projectorOpen}
-              icon={<Trophy size={14} />}
-              label="Общий лидерборд"
-              hotkey="L"
+              onPush={onPushLeaderboard}
+              onReset={() => setLeaderboardPage(0)}
             />
             <PushButton
-              onClick={pushFinal}
+              onClick={onPushFinal}
               disabled={!projectorOpen}
               icon={<span style={{ fontSize: 14 }}>🏆</span>}
               label="Финал"
@@ -444,6 +435,52 @@ function PushButton({
         </kbd>
       )}
     </button>
+  )
+}
+
+/**
+ * Combined "Общий лидерборд" push button + page indicator + reset.
+ * Reset and page indicator are only shown when the team list spans more
+ * than one page; otherwise it collapses to a single button.
+ */
+function LeaderboardPushControls({
+  page,
+  teamCount,
+  disabled,
+  onPush,
+  onReset
+}: {
+  page: number
+  teamCount: number
+  disabled: boolean
+  onPush: () => void
+  onReset: () => void
+}): JSX.Element {
+  const totalPages = Math.max(1, Math.ceil(teamCount / LEADERBOARD_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages - 1)
+  const multi = totalPages > 1
+
+  return (
+    <div className="flex items-center gap-1">
+      <PushButton
+        onClick={onPush}
+        disabled={disabled}
+        icon={<Trophy size={14} />}
+        label={multi ? `Лидерборд · стр. ${safePage + 1}/${totalPages}` : 'Общий лидерборд'}
+        hotkey="L"
+      />
+      {multi && (
+        <button
+          onClick={onReset}
+          disabled={disabled || safePage === 0}
+          title="Сбросить к первой странице"
+          className="grid h-7 w-7 place-items-center rounded-md border border-neutral-700 text-neutral-300 transition hover:enabled:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-30"
+          aria-label="К первой странице"
+        >
+          <RotateCcw size={12} />
+        </button>
+      )}
+    </div>
   )
 }
 

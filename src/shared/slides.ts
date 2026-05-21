@@ -8,8 +8,15 @@ export type Slide =
   | { kind: 'round-collect'; round: Round }
   | { kind: 'answer'; round: Round; question: Question; questionIndex: number }
   | { kind: 'round-end'; round: Round; teams: Team[] }
-  | { kind: 'leaderboard'; teams: Team[] }
+  /**
+   * The full team list is always carried so the slide can rank correctly,
+   * regardless of which page is being shown. The slide slices internally.
+   */
+  | { kind: 'leaderboard'; teams: Team[]; page?: number }
   | { kind: 'final'; teams: Team[] }
+
+/** Max teams shown on a single leaderboard slide before paging kicks in. */
+export const LEADERBOARD_PAGE_SIZE = 8
 
 export function expandQuizToSlides(quiz: Quiz): Slide[] {
   const slides: Slide[] = []

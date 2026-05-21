@@ -56,7 +56,7 @@ export default function SlideRenderer({
     case 'round-end':
       return <RoundEndSlide round={slide.round} teams={slide.teams} theme={theme} />
     case 'leaderboard':
-      return <LeaderboardSlide teams={slide.teams} theme={theme} />
+      return <LeaderboardSlide teams={slide.teams} page={slide.page} theme={theme} />
     case 'final':
       return <FinalSlide teams={slide.teams} theme={theme} />
   }

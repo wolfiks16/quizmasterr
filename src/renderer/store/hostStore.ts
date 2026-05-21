@@ -17,6 +17,12 @@ interface HostState {
   loadError: string | null
   /** Modal score-sheet visibility (UI-only — not persisted to session). */
   scoreSheetOpen: boolean
+  /**
+   * Current page index for the leaderboard projector slide. Each push from
+   * L / "Лидерборд" sends this page and then advances it (mod total pages)
+   * so successive presses cycle through all teams.
+   */
+  leaderboardPage: number
 
   load: (quiz: Quiz, restore?: Session | null) => void
   reset: () => void
@@ -41,6 +47,9 @@ interface HostState {
   openScoreSheet: () => void
   closeScoreSheet: () => void
   toggleScoreSheet: () => void
+
+  /** Set the leaderboard page index (used by projector-push helpers). */
+  setLeaderboardPage: (page: number) => void
 
   // Save status (driven by the autosave hook)
   markDirty: () => void
@@ -67,6 +76,7 @@ export const useHostStore = create<HostState>((set, get) => ({
   saveStatus: 'idle',
   loadError: null,
   scoreSheetOpen: false,
+  leaderboardPage: 0,
 
   load: (quiz, restore) => {
     const slides = expandQuizToSlides(quiz)
@@ -80,7 +90,8 @@ export const useHostStore = create<HostState>((set, get) => ({
         timer: { ...restore.timer, running: false },
         startedAt: restore.startedAt,
         saveStatus: 'idle',
-        loadError: null
+        loadError: null,
+        leaderboardPage: 0
       })
     } else {
       set({
@@ -91,7 +102,8 @@ export const useHostStore = create<HostState>((set, get) => ({
         timer: emptyTimer(),
         startedAt: new Date().toISOString(),
         saveStatus: 'idle',
-        loadError: null
+        loadError: null,
+        leaderboardPage: 0
       })
     }
   },
@@ -105,7 +117,8 @@ export const useHostStore = create<HostState>((set, get) => ({
       timer: emptyTimer(),
       saveStatus: 'idle',
       loadError: null,
-      scoreSheetOpen: false
+      scoreSheetOpen: false,
+      leaderboardPage: 0
     }),
 
   goto: (index) => {
@@ -180,6 +193,8 @@ export const useHostStore = create<HostState>((set, get) => ({
   openScoreSheet: () => set({ scoreSheetOpen: true }),
   closeScoreSheet: () => set({ scoreSheetOpen: false }),
   toggleScoreSheet: () => set((state) => ({ scoreSheetOpen: !state.scoreSheetOpen })),
+
+  setLeaderboardPage: (page) => set({ leaderboardPage: page }),
 
   markDirty: () => set({ saveStatus: 'dirty' }),
   markSaving: () => set({ saveStatus: 'saving' }),
