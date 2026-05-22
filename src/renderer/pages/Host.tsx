@@ -7,6 +7,7 @@ import SlideStage from '../components/host/SlideStage'
 import TeamsPanel from '../components/host/TeamsPanel'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useHostHotkeys } from '../hooks/useHostHotkeys'
+import { useHostQuestionAutoTimer } from '../hooks/useHostQuestionAutoTimer'
 import { useHostTimerProjectorSync } from '../hooks/useHostTimerProjectorSync'
 import { useHostTimerTick } from '../hooks/useHostTimerTick'
 import { useProjectorAutoPush } from '../hooks/useProjectorAutoPush'
@@ -79,6 +80,7 @@ export default function Host(): JSX.Element {
   useHostTimerTick()
   useProjectorAutoPush()
   useHostTimerProjectorSync()
+  useHostQuestionAutoTimer()
   useHostHotkeys(quiz, slides[currentIndex] ?? null)
 
   const toggleProjector = async (): Promise<void> => {

@@ -34,6 +34,8 @@ interface HostState {
   // Timer controls
   setTimerTotal: (seconds: number) => void
   toggleTimer: () => void
+  /** Idempotent — starts the timer if not already running. No-op if total === 0. */
+  startTimer: () => void
   resetTimer: () => void
   /** Called by an interval hook each second while running. */
   tickTimer: () => void
@@ -144,6 +146,17 @@ export const useHostStore = create<HostState>((set, get) => ({
       const remaining = state.timer.remaining > 0 ? state.timer.remaining : state.timer.total
       return {
         timer: { ...state.timer, remaining, running: !state.timer.running },
+        saveStatus: 'dirty'
+      }
+    }),
+
+  startTimer: () =>
+    set((state) => {
+      if (state.timer.total === 0) return state
+      if (state.timer.running) return state
+      const remaining = state.timer.remaining > 0 ? state.timer.remaining : state.timer.total
+      return {
+        timer: { ...state.timer, remaining, running: true },
         saveStatus: 'dirty'
       }
     }),

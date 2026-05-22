@@ -93,7 +93,11 @@ export default function ProjectorApp(): JSX.Element {
           theme={payload.theme}
           quizId={payload.quizId}
         />
-        <TimerOverlay />
+        {/*
+         * Overlay only appears on question slides — answer reveals,
+         * round intros, leaderboards etc. shouldn't carry a countdown.
+         */}
+        {payload.slide.kind === 'question' && <TimerOverlay />}
       </div>
     </div>
   )

@@ -36,7 +36,9 @@ export function createEmptyRound(num: number): Round {
     pointsPerQuestion: 1,
     rules: [],
     questions: [],
-    showRepeatBlock: false
+    showRepeatBlock: false,
+    secondsPerQuestion: 0,
+    autoStartDelay: 0
   }
 }
 

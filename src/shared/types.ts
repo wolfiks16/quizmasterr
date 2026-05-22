@@ -63,6 +63,18 @@ export interface Round {
   rules: string[]
   questions: Question[]
   showRepeatBlock: boolean
+  /**
+   * Default countdown duration (seconds) preset on the host's timer when a
+   * question slide in this round is shown. 0 means no preset — host can
+   * still set a timer manually.
+   */
+  secondsPerQuestion?: number
+  /**
+   * Seconds to wait after a question slide appears before auto-starting
+   * the countdown. 0 means the host has to start it manually. Only takes
+   * effect when secondsPerQuestion > 0.
+   */
+  autoStartDelay?: number
 }
 
 export interface Team {

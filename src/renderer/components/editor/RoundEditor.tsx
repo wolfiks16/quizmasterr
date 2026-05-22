@@ -81,6 +81,43 @@ export default function RoundEditor({ round }: RoundEditorProps): JSX.Element {
         </Field>
       </div>
 
+      <div className="grid grid-cols-2 gap-4">
+        <Field
+          label="Время на вопрос (сек)"
+          hint="0 = таймер не выставляется автоматически"
+        >
+          <input
+            type="number"
+            min={0}
+            value={round.secondsPerQuestion ?? 0}
+            onChange={(e) =>
+              updateRound(round.id, {
+                secondsPerQuestion: Math.max(0, Number(e.target.value))
+              })
+            }
+            className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-base outline-none transition focus:border-sand-400"
+          />
+        </Field>
+
+        <Field
+          label="Автозапуск через (сек)"
+          hint="После показа слайда; 0 = только вручную"
+        >
+          <input
+            type="number"
+            min={0}
+            value={round.autoStartDelay ?? 0}
+            disabled={(round.secondsPerQuestion ?? 0) === 0}
+            onChange={(e) =>
+              updateRound(round.id, {
+                autoStartDelay: Math.max(0, Number(e.target.value))
+              })
+            }
+            className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-base outline-none transition focus:border-sand-400 disabled:cursor-not-allowed disabled:opacity-40"
+          />
+        </Field>
+      </div>
+
       <Field label="Описание (необязательно)">
         <textarea
           value={round.description ?? ''}
