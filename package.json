@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "QuizMaster — offline quiz hosting tool",
   "main": "./out/main/index.js",
-  "author": "",
+  "author": "QuizMaster",
   "private": true,
   "type": "module",
   "scripts": {

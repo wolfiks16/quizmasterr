@@ -1,5 +1,6 @@
 appId: app.quizmaster
 productName: QuizMaster
+copyright: Copyright © 2026 QuizMaster
 directories:
   output: release/${version}
   buildResources: resources
@@ -8,12 +9,17 @@ files:
   - package.json
 asarUnpack:
   - resources/**
+# A single 1024×1024 PNG at resources/icon.png is enough — electron-builder
+# auto-generates Windows .ico and macOS .icns at build time. Drop your own
+# file there to replace the placeholder; see resources/README.md.
 win:
+  icon: resources/icon.png
   target:
     - target: nsis
       arch:
         - x64
 mac:
+  icon: resources/icon.png
   target:
     - target: dmg
       arch:
@@ -21,6 +27,7 @@ mac:
         - x64
   category: public.app-category.entertainment
 linux:
+  icon: resources/icon.png
   target:
     - AppImage
   category: AudioVideo
@@ -28,3 +35,6 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false
+  artifactName: QuizMaster-Setup-${version}.${ext}
+  shortcutName: QuizMaster
+  uninstallDisplayName: QuizMaster ${version}
