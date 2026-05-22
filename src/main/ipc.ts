@@ -1,8 +1,9 @@
-import { ipcMain } from 'electron'
+import { app, ipcMain, shell } from 'electron'
 import type { Session } from '../shared/session'
 import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
 import type {
+  AppSettings,
   LiveScores,
   MediaAction,
   MediaKind,
@@ -11,6 +12,7 @@ import type {
 } from '../shared/types'
 import { pickMedia, saveMedia } from './media'
 import { exportQuiz, importQuiz } from './pack'
+import { dataRoot } from './paths'
 import { exportResultsXlsx } from './results'
 import {
   closeProjector,
@@ -24,6 +26,7 @@ import {
   sendToProjector
 } from './projector'
 import { deleteSession, loadSession, saveSession } from './sessions'
+import { loadSettings, saveSettings } from './settings'
 import { deleteQuiz, duplicateQuiz, listQuizzes, loadQuiz, saveQuiz } from './storage'
 
 export function registerIpcHandlers(): void {
@@ -79,4 +82,20 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(Channels.SessionSave, async (_event, session: Session) => saveSession(session))
   ipcMain.handle(Channels.SessionLoad, async (_event, quizId: string) => loadSession(quizId))
   ipcMain.handle(Channels.SessionDelete, async (_event, quizId: string) => deleteSession(quizId))
+
+  ipcMain.handle(Channels.SettingsLoad, async () => loadSettings())
+  ipcMain.handle(Channels.SettingsSave, async (_event, settings: AppSettings) =>
+    saveSettings(settings)
+  )
+
+  ipcMain.handle(Channels.ShellOpenPath, async (_event, target: string) => {
+    await shell.openPath(target)
+  })
+
+  ipcMain.handle(Channels.AppInfo, async () => ({
+    version: app.getVersion(),
+    electronVersion: process.versions.electron ?? 'unknown',
+    platform: process.platform,
+    dataDir: dataRoot()
+  }))
 }

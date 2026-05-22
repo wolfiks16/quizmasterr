@@ -3,6 +3,7 @@ import type { Session } from '../shared/session'
 import type { ProjectorPayload } from '../shared/slides'
 import { Channels } from '../shared/types'
 import type {
+  AppSettings,
   LiveScores,
   MediaAction,
   MediaKind,
@@ -82,6 +83,16 @@ const api: QuizMasterApi = {
   results: {
     exportXlsx: (quiz: Quiz, scores: LiveScores) =>
       ipcRenderer.invoke(Channels.ResultsExportXlsx, quiz, scores)
+  },
+  settings: {
+    load: () => ipcRenderer.invoke(Channels.SettingsLoad),
+    save: (settings: AppSettings) => ipcRenderer.invoke(Channels.SettingsSave, settings)
+  },
+  shell: {
+    openPath: (target: string) => ipcRenderer.invoke(Channels.ShellOpenPath, target)
+  },
+  app: {
+    info: () => ipcRenderer.invoke(Channels.AppInfo)
   }
 }
 

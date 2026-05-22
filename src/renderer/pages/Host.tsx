@@ -1,5 +1,5 @@
 import { AlertCircle, ArrowLeft, Check, Loader2, Monitor, MonitorOff, Table } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Session } from '../../shared/session'
 import ScoreSheet from '../components/host/ScoreSheet'
 import SlidePlanColumn from '../components/host/SlidePlanColumn'
@@ -14,6 +14,7 @@ import { useProjectorAutoPush } from '../hooks/useProjectorAutoPush'
 import { useSessionAutosave } from '../hooks/useSessionAutosave'
 import { useHostStore, type SaveStatus } from '../store/hostStore'
 import { useProjectorStore } from '../store/projectorStore'
+import { useSettingsStore } from '../store/settingsStore'
 import { useUiStore } from '../store/uiStore'
 
 export default function Host(): JSX.Element {
@@ -31,12 +32,14 @@ export default function Host(): JSX.Element {
     openScoreSheet
   } = useHostStore()
   const projectorOpen = useProjectorStore((s) => s.isOpen)
+  const settings = useSettingsStore((s) => s.settings)
 
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [pendingRestore, setPendingRestore] = useState<Session | null>(null)
 
-  // Initial fetch: quiz + any saved session (restore offered via dialog)
+  // Initial fetch: quiz + any saved session (restore offered via dialog
+  // unless the user chose "auto-restore" in settings).
   useEffect(() => {
     if (!activeQuizId) return
     let cancelled = false
@@ -54,7 +57,7 @@ export default function Host(): JSX.Element {
           setLoading(false)
           return
         }
-        if (session && session.currentSlideIndex > 0) {
+        if (session && session.currentSlideIndex > 0 && !settings.autoRestoreSession) {
           // Load fresh first, then ask user whether to restore. Loading fresh
           // means cancelling the dialog leaves the host in a sane state.
           load(loaded, null)
@@ -75,6 +78,22 @@ export default function Host(): JSX.Element {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeQuizId])
+
+  // Auto-open projector on first entry if the setting is on. We only fire
+  // once per Host mount — closing the projector manually after that
+  // shouldn't reopen it on the next state change.
+  const autoOpenedRef = useRef(false)
+  useEffect(() => {
+    if (autoOpenedRef.current) return
+    if (loading || loadError) return
+    if (!settings.autoOpenProjector) return
+    if (projectorOpen) {
+      autoOpenedRef.current = true
+      return
+    }
+    autoOpenedRef.current = true
+    void window.api.projector.open()
+  }, [loading, loadError, settings.autoOpenProjector, projectorOpen])
 
   useSessionAutosave()
   useHostTimerTick()

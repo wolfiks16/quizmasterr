@@ -139,7 +139,11 @@ export const Channels = {
   ProjectorTimerEvent: 'projector:timer',
   SessionSave: 'session:save',
   SessionLoad: 'session:load',
-  SessionDelete: 'session:delete'
+  SessionDelete: 'session:delete',
+  SettingsLoad: 'settings:load',
+  SettingsSave: 'settings:save',
+  ShellOpenPath: 'shell:open-path',
+  AppInfo: 'app:info'
 } as const
 
 export type MediaAction = 'play' | 'pause' | 'stop'
@@ -199,6 +203,34 @@ export interface ResultsExportResult {
 
 /** teamId → questionId → points awarded. */
 export type LiveScores = Record<string, Record<string, number>>
+
+/**
+ * App-wide settings persisted to `<dataRoot>/settings.json`. Kept tiny and
+ * additive so older JSON files don't break — any unknown field is ignored
+ * and any missing field falls back to the default.
+ */
+export interface AppSettings {
+  /** Open the projector automatically when the host enters live mode. */
+  autoOpenProjector: boolean
+  /**
+   * Skip the "restore session?" confirmation dialog and pick up where the
+   * last session left off as soon as Host opens.
+   */
+  autoRestoreSession: boolean
+}
+
+export const defaultSettings: AppSettings = {
+  autoOpenProjector: false,
+  autoRestoreSession: false
+}
+
+export interface AppInfo {
+  version: string
+  electronVersion: string
+  /** process.platform from Node — kept as plain string so the renderer doesn't need @types/node. */
+  platform: string
+  dataDir: string
+}
 
 export type Unsubscribe = () => void
 
@@ -271,5 +303,16 @@ export interface QuizMasterApi {
      * from the host renderer (mirrors the live in-memory state).
      */
     exportXlsx: (quiz: Quiz, scores: LiveScores) => Promise<ResultsExportResult | null>
+  }
+  settings: {
+    load: () => Promise<AppSettings>
+    save: (settings: AppSettings) => Promise<void>
+  }
+  shell: {
+    /** Open a folder / file in the OS file manager. */
+    openPath: (target: string) => Promise<void>
+  }
+  app: {
+    info: () => Promise<AppInfo>
   }
 }
