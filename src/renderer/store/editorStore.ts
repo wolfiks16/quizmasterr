@@ -12,6 +12,23 @@ import type {
 
 type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
 
+/**
+ * Last destructive action — populated by deleteRound / deleteQuestion /
+ * deleteTeam so a UI snackbar can offer "Отменить" within a few seconds.
+ * Each variant carries the removed entity and its original index so
+ * restoration drops it back exactly where it was.
+ */
+export type UndoEntry =
+  | { kind: 'round'; round: Round; index: number; label: string }
+  | {
+      kind: 'question'
+      roundId: string
+      question: Question
+      index: number
+      label: string
+    }
+  | { kind: 'team'; team: Team; index: number; label: string }
+
 interface EditorState {
   quiz: Quiz | null
   loading: boolean
@@ -20,6 +37,7 @@ interface EditorState {
   saveError: string | null
   selectedRoundId: string | null
   selectedQuestionId: string | null
+  pendingUndo: UndoEntry | null
 
   load: (id: string) => Promise<void>
   reset: () => void
@@ -50,6 +68,11 @@ interface EditorState {
 
   updateTheme: (patch: Partial<Theme>) => void
   applyTheme: (theme: Theme) => void
+
+  /** Restore whatever was most recently deleted (no-op if nothing pending). */
+  undoLastDelete: () => void
+  /** Drop the pending undo (called by the snackbar when the timeout expires). */
+  dismissUndo: () => void
 
   /** Called by the autosave effect after a successful write. */
   markSaved: () => void
@@ -138,6 +161,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   saveError: null,
   selectedRoundId: null,
   selectedQuestionId: null,
+  pendingUndo: null,
 
   load: async (id) => {
     set({ loading: true, loadError: null, quiz: null, saveStatus: 'idle' })
@@ -166,7 +190,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       saveStatus: 'idle',
       saveError: null,
       selectedRoundId: null,
-      selectedQuestionId: null
+      selectedQuestionId: null,
+      pendingUndo: null
     }),
 
   setTitle: (title) =>
@@ -190,6 +215,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   deleteRound: (roundId) =>
     set((state) => {
+      if (!state.quiz) return state
+      const index = state.quiz.rounds.findIndex((r) => r.id === roundId)
+      if (index < 0) return state
+      const removed = state.quiz.rounds[index]!
       const next = mutateQuiz(state, (q) => ({
         ...q,
         rounds: q.rounds.filter((r) => r.id !== roundId).map((r, i) => ({ ...r, num: i + 1 }))
@@ -198,7 +227,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return {
         ...next,
         selectedRoundId: wasSelected ? null : state.selectedRoundId,
-        selectedQuestionId: wasSelected ? null : state.selectedQuestionId
+        selectedQuestionId: wasSelected ? null : state.selectedQuestionId,
+        pendingUndo: {
+          kind: 'round',
+          round: removed,
+          index,
+          label: `Раунд «${removed.title || `Раунд ${removed.num}`}»`
+        }
       }
     }),
 
@@ -228,16 +263,30 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   deleteQuestion: (roundId, questionId) =>
     set((state) => {
+      if (!state.quiz) return state
+      const round = state.quiz.rounds.find((r) => r.id === roundId)
+      if (!round) return state
+      const index = round.questions.findIndex((qq) => qq.id === questionId)
+      if (index < 0) return state
+      const removed = round.questions[index]!
       const next = mutateQuiz(state, (q) =>
         mutateRound(q, roundId, (r) => ({
           ...r,
           questions: r.questions.filter((qq) => qq.id !== questionId)
         }))
       )
+      const shortText = removed.text.trim().slice(0, 40) || 'без текста'
       return {
         ...next,
         selectedQuestionId:
-          state.selectedQuestionId === questionId ? null : state.selectedQuestionId
+          state.selectedQuestionId === questionId ? null : state.selectedQuestionId,
+        pendingUndo: {
+          kind: 'question',
+          roundId,
+          question: removed,
+          index,
+          label: `Вопрос «${shortText}»`
+        }
       }
     }),
 
@@ -358,17 +407,66 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     ),
 
   deleteTeam: (teamId) =>
-    set((state) =>
-      mutateQuiz(state, (q) => ({
+    set((state) => {
+      if (!state.quiz) return state
+      const index = state.quiz.teams.findIndex((t) => t.id === teamId)
+      if (index < 0) return state
+      const removed = state.quiz.teams[index]!
+      const next = mutateQuiz(state, (q) => ({
         ...q,
         teams: q.teams.filter((t) => t.id !== teamId)
       }))
-    ),
+      return {
+        ...next,
+        pendingUndo: {
+          kind: 'team',
+          team: removed,
+          index,
+          label: `Команда «${removed.name || 'без названия'}»`
+        }
+      }
+    }),
 
   updateTheme: (patch) =>
     set((state) => mutateQuiz(state, (q) => ({ ...q, theme: { ...q.theme, ...patch } }))),
 
   applyTheme: (theme) => set((state) => mutateQuiz(state, (q) => ({ ...q, theme }))),
+
+  undoLastDelete: () =>
+    set((state) => {
+      const undo = state.pendingUndo
+      if (!undo || !state.quiz) return state
+      switch (undo.kind) {
+        case 'round': {
+          const next = mutateQuiz(state, (q) => {
+            const rounds = [...q.rounds]
+            rounds.splice(undo.index, 0, undo.round)
+            return { ...q, rounds: rounds.map((r, i) => ({ ...r, num: i + 1 })) }
+          })
+          return { ...next, pendingUndo: null }
+        }
+        case 'question': {
+          const next = mutateQuiz(state, (q) =>
+            mutateRound(q, undo.roundId, (r) => {
+              const questions = [...r.questions]
+              questions.splice(undo.index, 0, undo.question)
+              return { ...r, questions }
+            })
+          )
+          return { ...next, pendingUndo: null }
+        }
+        case 'team': {
+          const next = mutateQuiz(state, (q) => {
+            const teams = [...q.teams]
+            teams.splice(undo.index, 0, undo.team)
+            return { ...q, teams }
+          })
+          return { ...next, pendingUndo: null }
+        }
+      }
+    }),
+
+  dismissUndo: () => set({ pendingUndo: null }),
 
   markSaved: () => {
     if (get().saveStatus === 'saving') {

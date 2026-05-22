@@ -126,11 +126,8 @@ export default function TeamsManager({ open, onClose, teams }: TeamsManagerProps
                   className="flex-1 bg-transparent text-sm text-neutral-100 outline-none"
                 />
                 <button
-                  onClick={() => {
-                    if (confirm(`Удалить команду «${team.name}»? Очки будут потеряны.`)) {
-                      deleteTeam(team.id)
-                    }
-                  }}
+                  onClick={() => deleteTeam(team.id)}
+                  title="Команду можно восстановить из снекбара внизу"
                   className="grid h-8 w-8 place-items-center rounded-md border border-neutral-800 text-neutral-500 transition hover:border-red-700/60 hover:bg-red-900/20 hover:text-red-200"
                   aria-label="Удалить команду"
                 >

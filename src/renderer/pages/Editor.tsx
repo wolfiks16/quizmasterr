@@ -19,6 +19,7 @@ import RoundList from '../components/editor/RoundList'
 import SlidesPreviewList from '../components/editor/SlidesPreviewList'
 import TeamsManager from '../components/editor/TeamsManager'
 import ThemeSettings from '../components/editor/ThemeSettings'
+import UndoSnackbar from '../components/editor/UndoSnackbar'
 import ValidationPanel from '../components/editor/ValidationPanel'
 import { useAutosave } from '../hooks/useAutosave'
 import { useEditorStore, type SaveStatus } from '../store/editorStore'
@@ -207,6 +208,7 @@ export default function Editor(): JSX.Element {
         quiz={quiz}
         onJumpToTeams={() => setTeamsOpen(true)}
       />
+      <UndoSnackbar />
     </div>
   )
 }

@@ -67,11 +67,8 @@ export default function QuestionEditor({
             <ChevronDown size={14} />
           </button>
           <button
-            onClick={() => {
-              if (confirm('Удалить вопрос?')) {
-                deleteQuestion(round.id, question.id)
-              }
-            }}
+            onClick={() => deleteQuestion(round.id, question.id)}
+            title="Вопрос можно восстановить из снекбара внизу"
             className="flex items-center gap-2 rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-400 transition hover:border-red-700/60 hover:bg-red-900/30 hover:text-red-200"
           >
             <Trash2 size={14} /> Удалить

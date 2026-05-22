@@ -19,11 +19,8 @@ export default function RoundEditor({ round }: RoundEditorProps): JSX.Element {
           Раунд {round.num}
         </div>
         <button
-          onClick={() => {
-            if (confirm(`Удалить раунд «${round.title || 'без названия'}»?`)) {
-              deleteRound(round.id)
-            }
-          }}
+          onClick={() => deleteRound(round.id)}
+          title="Раунд можно восстановить из снекбара внизу"
           className="flex items-center gap-2 rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-400 transition hover:border-red-700/60 hover:bg-red-900/30 hover:text-red-200"
         >
           <Trash2 size={14} /> Удалить раунд
