@@ -21,6 +21,12 @@ export interface BaseQuestion {
   fact?: string
   /** Hint shown alongside the question (emoji / genre / era). */
   hint?: string
+  /**
+   * Optional per-question timer duration (seconds). Overrides
+   * Round.secondsPerQuestion when set to a positive value. 0 or undefined
+   * means "use the round preset".
+   */
+  seconds?: number
 }
 
 export interface ABCDQuestion extends BaseQuestion {

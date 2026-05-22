@@ -29,7 +29,12 @@ export function useHostQuestionAutoTimer(): void {
     }
     if (!slide || slide.kind !== 'question') return
 
-    const preset = slide.round.secondsPerQuestion ?? 0
+    // Per-question override takes precedence over the round preset, so a
+    // single tricky question can have its own duration without disturbing
+    // the rest of the round.
+    const perQuestion = slide.question.seconds ?? 0
+    const roundPreset = slide.round.secondsPerQuestion ?? 0
+    const preset = perQuestion > 0 ? perQuestion : roundPreset
     const delay = slide.round.autoStartDelay ?? 0
     if (preset <= 0) return
 

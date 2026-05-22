@@ -122,7 +122,7 @@ export default function QuestionEditor({
         <PlaceholderQuestionEditor round={round} question={question} />
       )}
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <Field label="Подсказка (эмодзи, жанр, эпоха)">
           <input
             value={question.hint ?? ''}
@@ -142,6 +142,27 @@ export default function QuestionEditor({
             onChange={(e) =>
               updateQuestion(round.id, question.id, {
                 points: Math.max(0, Number(e.target.value))
+              })
+            }
+            className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-base outline-none transition focus:border-sand-400"
+          />
+        </Field>
+
+        <Field
+          label="Время (сек)"
+          hint={
+            round.secondsPerQuestion && round.secondsPerQuestion > 0
+              ? `0 = ${round.secondsPerQuestion}с из раунда`
+              : '0 = таймер не выставляется'
+          }
+        >
+          <input
+            type="number"
+            min={0}
+            value={question.seconds ?? 0}
+            onChange={(e) =>
+              updateQuestion(round.id, question.id, {
+                seconds: Math.max(0, Number(e.target.value)) || undefined
               })
             }
             className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-base outline-none transition focus:border-sand-400"
