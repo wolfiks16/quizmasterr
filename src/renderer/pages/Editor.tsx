@@ -1,7 +1,9 @@
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   Check,
+  CheckCircle2,
   Loader2,
   Monitor,
   MonitorOff,
@@ -9,13 +11,15 @@ import {
   Play,
   Users
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { validateQuiz } from '../../shared/validation'
 import RoundEditor from '../components/editor/RoundEditor'
 import QuestionEditor from '../components/editor/QuestionEditor'
 import RoundList from '../components/editor/RoundList'
 import SlidesPreviewList from '../components/editor/SlidesPreviewList'
 import TeamsManager from '../components/editor/TeamsManager'
 import ThemeSettings from '../components/editor/ThemeSettings'
+import ValidationPanel from '../components/editor/ValidationPanel'
 import { useAutosave } from '../hooks/useAutosave'
 import { useEditorStore, type SaveStatus } from '../store/editorStore'
 import { useProjectorStore } from '../store/projectorStore'
@@ -37,7 +41,16 @@ export default function Editor(): JSX.Element {
   } = useEditorStore()
   const [teamsOpen, setTeamsOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
+  const [validationOpen, setValidationOpen] = useState(false)
   const projectorOpen = useProjectorStore((s) => s.isOpen)
+
+  // Recomputed every render — cheap to do (linear scan over rounds), and
+  // ensures the header pill reflects the latest quiz state without any
+  // explicit subscription wiring.
+  const validation = useMemo(
+    () => (quiz ? validateQuiz(quiz) : { errors: [], warnings: [] }),
+    [quiz]
+  )
 
   const toggleProjector = async (): Promise<void> => {
     if (projectorOpen) {
@@ -102,6 +115,11 @@ export default function Editor(): JSX.Element {
         </div>
         <div className="flex items-center gap-3">
           <SaveStatusBadge status={saveStatus} error={saveError} />
+          <ValidationButton
+            errors={validation.errors.length}
+            warnings={validation.warnings.length}
+            onClick={() => setValidationOpen(true)}
+          />
           <button
             onClick={toggleProjector}
             className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition ${
@@ -183,7 +201,56 @@ export default function Editor(): JSX.Element {
 
       <TeamsManager open={teamsOpen} onClose={() => setTeamsOpen(false)} teams={quiz.teams} />
       <ThemeSettings open={themeOpen} onClose={() => setThemeOpen(false)} theme={quiz.theme} />
+      <ValidationPanel
+        open={validationOpen}
+        onClose={() => setValidationOpen(false)}
+        quiz={quiz}
+        onJumpToTeams={() => setTeamsOpen(true)}
+      />
     </div>
+  )
+}
+
+function ValidationButton({
+  errors,
+  warnings,
+  onClick
+}: {
+  errors: number
+  warnings: number
+  onClick: () => void
+}): JSX.Element {
+  if (errors === 0 && warnings === 0) {
+    return (
+      <button
+        onClick={onClick}
+        title="Проверка квиза — всё в порядке"
+        className="flex items-center gap-1.5 rounded-lg border border-emerald-700/50 bg-emerald-900/20 px-3 py-1.5 text-xs text-emerald-200 transition hover:bg-emerald-900/30"
+      >
+        <CheckCircle2 size={12} /> Готов
+      </button>
+    )
+  }
+  if (errors > 0) {
+    return (
+      <button
+        onClick={onClick}
+        title="Проверка квиза"
+        className="flex items-center gap-1.5 rounded-lg border border-red-700/60 bg-red-900/30 px-3 py-1.5 text-xs text-red-200 transition hover:bg-red-900/50"
+      >
+        <AlertCircle size={12} /> Ошибок: {errors}
+        {warnings > 0 && <span className="opacity-70">· предупр. {warnings}</span>}
+      </button>
+    )
+  }
+  return (
+    <button
+      onClick={onClick}
+      title="Проверка квиза"
+      className="flex items-center gap-1.5 rounded-lg border border-amber-700/60 bg-amber-900/30 px-3 py-1.5 text-xs text-amber-200 transition hover:bg-amber-900/50"
+    >
+      <AlertTriangle size={12} /> Предупр.: {warnings}
+    </button>
   )
 }
 
