@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { emptyTimer, type Session, type SessionTimer } from '../../shared/session'
 import { expandQuizToSlides, type Slide } from '../../shared/slides'
-import type { Quiz, Team } from '../../shared/types'
+import type { Question, Quiz, Team } from '../../shared/types'
 
 type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
 
@@ -44,6 +44,15 @@ interface HostState {
   awardPoints: (teamId: string, questionId: string, points: number) => void
   /** Toggle the per-question score between 0 and `points`. */
   toggleCorrect: (teamId: string, questionId: string, points: number) => void
+
+  /**
+   * Patch a question in the loaded quiz without leaving Host mode (typo
+   * fix, swap correct answer, etc.). Mutates the in-memory quiz, rebuilds
+   * the slide list, and writes the new quiz.json to disk via the IPC API.
+   * The session itself is untouched — slide indices remain stable because
+   * the slide ordering hasn't changed, only content.
+   */
+  patchQuestion: (roundId: string, questionId: string, patch: Partial<Question>) => void
 
   // Score sheet modal
   openScoreSheet: () => void
@@ -201,6 +210,35 @@ export const useHostStore = create<HostState>((set, get) => ({
         scores: { ...state.scores, [teamId]: teamScores },
         saveStatus: 'dirty'
       }
+    }),
+
+  patchQuestion: (roundId, questionId, patch) =>
+    set((state) => {
+      if (!state.quiz) return state
+      const updatedQuiz: Quiz = {
+        ...state.quiz,
+        rounds: state.quiz.rounds.map((r) =>
+          r.id !== roundId
+            ? r
+            : {
+                ...r,
+                questions: r.questions.map((q) =>
+                  q.id !== questionId ? q : ({ ...q, ...patch } as Question)
+                )
+              }
+        ),
+        updatedAt: new Date().toISOString()
+      }
+      // Slide list is regenerated so any text shown on stage (and via
+      // useProjectorAutoPush) picks up the change immediately.
+      const slides = expandQuizToSlides(updatedQuiz)
+      // Best-effort persist — failures only log; the in-memory change still
+      // takes effect for the rest of the session and the editor's own save
+      // will sync next time the user enters it.
+      void window.api.quiz.save(updatedQuiz).catch((err) => {
+        console.warn('[host] patchQuestion save failed:', err)
+      })
+      return { quiz: updatedQuiz, slides }
     }),
 
   openScoreSheet: () => set({ scoreSheetOpen: true }),
