@@ -74,9 +74,27 @@ function SortableRound({ round }: { round: Round }): JSX.Element {
     selectedQuestionId,
     selectRound,
     selectQuestion,
-    addQuestion
+    addQuestion,
+    reorderQuestions
   } = useEditorStore()
   const [expanded, setExpanded] = useState(true)
+
+  // Each round owns its own DndContext for its question list. Nesting it
+  // inside the outer rounds-DndContext keeps the two reorder behaviors
+  // isolated (drag a question → only its sibling questions move; drag
+  // a round → only siblings rounds move).
+  const questionSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  )
+  const onQuestionsDragEnd = (event: DragEndEvent): void => {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const from = round.questions.findIndex((q) => q.id === active.id)
+    const to = round.questions.findIndex((q) => q.id === over.id)
+    if (from < 0 || to < 0) return
+    reorderQuestions(round.id, from, to)
+  }
 
   const isActive = selectedRoundId === round.id && selectedQuestionId === null
 
@@ -125,28 +143,29 @@ function SortableRound({ round }: { round: Round }): JSX.Element {
           {round.questions.length === 0 && (
             <div className="px-2 py-1 text-xs text-neutral-500">Вопросов пока нет</div>
           )}
-          <ul>
-            {round.questions.map((q, i) => (
-              <li key={q.id}>
-                <button
-                  onClick={() => selectQuestion(round.id, q.id)}
-                  className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm transition ${
-                    selectedQuestionId === q.id
-                      ? 'bg-sand-400/10 text-sand-200'
-                      : 'text-neutral-300 hover:bg-neutral-800/60'
-                  }`}
-                >
-                  <span className="w-5 text-right text-xs text-neutral-500">{i + 1}.</span>
-                  <span className="flex-1 truncate">
-                    {q.text || <span className="italic text-neutral-500">{questionLabel(q)}</span>}
-                  </span>
-                  <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-neutral-400">
-                    {q.type}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <DndContext
+            sensors={questionSensors}
+            collisionDetection={closestCenter}
+            onDragEnd={onQuestionsDragEnd}
+          >
+            <SortableContext
+              items={round.questions.map((q) => q.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <ul>
+                {round.questions.map((q, i) => (
+                  <SortableQuestion
+                    key={q.id}
+                    roundId={round.id}
+                    question={q}
+                    index={i}
+                    isSelected={selectedQuestionId === q.id}
+                    onSelect={() => selectQuestion(round.id, q.id)}
+                  />
+                ))}
+              </ul>
+            </SortableContext>
+          </DndContext>
           <button
             onClick={() => addQuestion(round.id, 'abcd')}
             className="mt-1 flex w-full items-center gap-2 rounded px-2 py-1.5 text-sm text-neutral-500 transition hover:bg-neutral-800/60 hover:text-sand-300"
@@ -156,6 +175,66 @@ function SortableRound({ round }: { round: Round }): JSX.Element {
         </div>
       )}
     </div>
+  )
+}
+
+interface SortableQuestionProps {
+  roundId: string
+  question: Question
+  index: number
+  isSelected: boolean
+  onSelect: () => void
+}
+
+function SortableQuestion({
+  question,
+  index,
+  isSelected,
+  onSelect
+}: SortableQuestionProps): JSX.Element {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: question.id
+  })
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1
+  }
+  return (
+    <li ref={setNodeRef} style={style}>
+      <div
+        className={`flex items-center gap-1 rounded transition ${
+          isSelected ? 'bg-sand-400/10' : 'hover:bg-neutral-800/60'
+        }`}
+      >
+        <button
+          {...attributes}
+          {...listeners}
+          className="cursor-grab px-1 py-1.5 text-neutral-600 hover:text-neutral-300 active:cursor-grabbing"
+          aria-label="Перетащить вопрос"
+          // Stop click on grip from selecting the question
+          onClick={(e) => e.stopPropagation()}
+        >
+          <GripVertical size={12} />
+        </button>
+        <button
+          onClick={onSelect}
+          className={`flex flex-1 items-center gap-2 py-1.5 pr-2 text-left text-sm ${
+            isSelected ? 'text-sand-200' : 'text-neutral-300'
+          }`}
+        >
+          <span className="w-5 text-right text-xs text-neutral-500">{index + 1}.</span>
+          <span className="flex-1 truncate">
+            {question.text || (
+              <span className="italic text-neutral-500">{questionLabel(question)}</span>
+            )}
+          </span>
+          <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-neutral-400">
+            {question.type}
+          </span>
+        </button>
+      </div>
+    </li>
   )
 }
 

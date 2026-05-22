@@ -35,6 +35,7 @@ interface EditorState {
   addQuestion: (roundId: string, type: QuestionType) => void
   deleteQuestion: (roundId: string, questionId: string) => void
   moveQuestion: (roundId: string, questionId: string, direction: -1 | 1) => void
+  reorderQuestions: (roundId: string, fromIndex: number, toIndex: number) => void
   updateQuestion: (roundId: string, questionId: string, patch: Partial<Question>) => void
   changeQuestionType: (roundId: string, questionId: string, type: QuestionType) => void
 
@@ -252,6 +253,28 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           const [moved] = next.splice(idx, 1)
           if (!moved) return r
           next.splice(target, 0, moved)
+          return { ...r, questions: next }
+        })
+      )
+    ),
+
+  reorderQuestions: (roundId, fromIndex, toIndex) =>
+    set((state) =>
+      mutateQuiz(state, (q) =>
+        mutateRound(q, roundId, (r) => {
+          if (
+            fromIndex === toIndex ||
+            fromIndex < 0 ||
+            toIndex < 0 ||
+            fromIndex >= r.questions.length ||
+            toIndex >= r.questions.length
+          ) {
+            return r
+          }
+          const next = [...r.questions]
+          const [moved] = next.splice(fromIndex, 1)
+          if (!moved) return r
+          next.splice(toIndex, 0, moved)
           return { ...r, questions: next }
         })
       )
